@@ -11,11 +11,17 @@ import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import Navbar from './components/Navbar';
 import ScrollStory from './components/ScrollStory';
 import MenuShowcase from './components/MenuShowcase';
+import AuthModal from './components/AuthModal';
+import ProfileModal from './components/ProfileModal';
+import { useAuth } from './hooks/useAuth';
 import './styles/cartDrawer.css';
 
 export default function App() {
+  const { token, user, isAuthenticated, loginSuccess, updateUser, logout } = useAuth();
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [profileDrawer, setProfileDrawer] = useState({ open: false, tab: 'profile' });
 
   const handleAddToCart = (dish) => {
     setCart((prev) => {
@@ -52,6 +58,10 @@ export default function App() {
         cartCount={cartCount}
         cartTotal={cartTotal}
         onOpenCart={() => setIsCartOpen(true)}
+        user={user}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenProfile={(tab) => setProfileDrawer({ open: true, tab })}
+        onLogout={logout}
       />
 
       <main>
@@ -163,15 +173,45 @@ export default function App() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setIsCartOpen(false)}
+                  onClick={() => {
+                    setIsCartOpen(false);
+                    if (!isAuthenticated) {
+                      setIsAuthOpen(true);
+                    } else {
+                      setProfileDrawer({ open: true, tab: 'addresses' });
+                    }
+                  }}
                   className="cart-checkout-btn"
                 >
-                  Proceed to Checkout (Next Step)
+                  {isAuthenticated
+                    ? 'Select Drop Address (Checkout Next Step)'
+                    : 'Sign In with OTP to Checkout'}
                 </button>
               </div>
             )}
           </div>
         </div>
+      )}
+
+      {/* Lively Kitchen OTP Login / Registration Modal */}
+      {isAuthOpen && (
+        <AuthModal
+          isOpen={isAuthOpen}
+          onClose={() => setIsAuthOpen(false)}
+          onLoginSuccess={loginSuccess}
+        />
+      )}
+
+      {/* Customer Profile & Saved PG/Hostel Addresses Drawer */}
+      {profileDrawer.open && (
+        <ProfileModal
+          initialTab={profileDrawer.tab}
+          token={token}
+          user={user}
+          onClose={() => setProfileDrawer((p) => ({ ...p, open: false }))}
+          onUpdateUser={updateUser}
+          onLogout={logout}
+        />
       )}
     </div>
   );
