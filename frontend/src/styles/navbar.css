@@ -1,0 +1,58 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   navbar.css — Sticky Glass Header & Cart Pill
+   ========================================================================== */
+
+.hf-header {
+  @apply fixed top-0 left-0 right-0 z-50 bg-cream-50/80 backdrop-blur-md border-b border-cream-200/70;
+}
+
+.hf-header-inner {
+  @apply max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between;
+}
+
+.hf-brand {
+  @apply flex items-center gap-2.5;
+}
+
+.hf-brand-badge {
+  @apply w-9 h-9 rounded-xl bg-terracotta-500 text-white flex items-center justify-center shadow-sm transition-colors;
+}
+
+.hf-brand:hover .hf-brand-badge {
+  @apply bg-terracotta-600;
+}
+
+.hf-brand-name {
+  @apply font-display text-lg font-semibold tracking-tight text-espresso-900 block;
+}
+
+.hf-brand-sub {
+  @apply text-[10px] font-semibold uppercase tracking-widest text-terracotta-500 block;
+}
+
+.hf-nav {
+  @apply hidden md:flex items-center gap-8 text-sm font-medium text-espresso-700;
+}
+
+.hf-nav-link {
+  @apply hover:text-terracotta-500 transition-colors;
+}
+
+.hf-status-pill {
+  @apply inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-cream-200/80 text-espresso-700;
+}
+
+.hf-status-dot {
+  @apply w-1.5 h-1.5 rounded-full bg-sage-600 animate-pulse;
+}
+
+.hf-cart-trigger {
+  @apply inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-espresso-900 text-cream-50 text-sm font-medium hover:bg-terracotta-500 transition-colors shadow-sm cursor-pointer;
+}
+
+.hf-cart-badge {
+  @apply px-2 py-0.5 rounded-full bg-terracotta-500 text-white text-xs font-bold;
+}
+

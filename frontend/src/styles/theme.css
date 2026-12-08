@@ -1,0 +1,41 @@
+/* ==========================================================================
+   theme.css — Brand Tokens, Typography & Global Base Styles
+   Matches the warm cream (#FAF6F0) and terracotta (#C85A32) video palette
+   ========================================================================== */
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --color-cream-50: #fdfbf7;
+  --color-cream-100: #faf6f0;
+  --color-cream-200: #f2e8d9;
+  --color-terracotta-500: #c85a32;
+  --color-terracotta-600: #b04a25;
+  --color-espresso-900: #231915;
+  --color-espresso-700: #4a3830;
+  --color-sage-600: #2e6f40;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-cream-100);
+    color: var(--color-espresso-900);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+

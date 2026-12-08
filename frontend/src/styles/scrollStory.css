@@ -1,0 +1,179 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   scrollStory.css — 192-Frame 3D Canvas Scrubber & Story Overlays
+   ========================================================================== */
+
+.story-track {
+  position: relative;
+  height: 460vh;
+  background-color: #faf6f0;
+}
+
+.story-sticky-viewport {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #faf6f0;
+}
+
+.story-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Soft cream readability gradient on the left side for floating copy */
+.story-left-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(250, 246, 240, 0.92) 0%,
+    rgba(250, 246, 240, 0.72) 34%,
+    rgba(250, 246, 240, 0.12) 58%,
+    rgba(250, 246, 240, 0) 100%
+  );
+}
+
+/* Bottom blend into the Menu Showcase section so frame_0192 melts seamlessly */
+.story-bottom-blend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 140px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(250, 246, 240, 0) 0%, #faf6f0 100%);
+}
+
+/* Story chapter transitions */
+.story-chapter-card {
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-chapter-card[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.story-chapter-card[data-visible="false"] {
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+}
+
+/* Native HTML5 progress element styled cleanly without inline CSS */
+.story-preload-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 220px;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: none;
+  background-color: #e6dac8;
+}
+
+.story-preload-bar::-webkit-progress-bar {
+  background-color: #e6dac8;
+  border-radius: 9999px;
+}
+
+.story-preload-bar::-webkit-progress-value {
+  background-color: #c85a32;
+  border-radius: 9999px;
+  transition: width 0.15s ease-out;
+}
+
+.story-preload-bar::-moz-progress-bar {
+  background-color: #c85a32;
+  border-radius: 9999px;
+}
+
+/* Scroll cue bounce */
+@keyframes cueBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.scroll-cue-icon {
+  animation: cueBob 1.8s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+  .story-left-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(250, 246, 240, 0.92) 0%,
+      rgba(250, 246, 240, 0.72) 48%,
+      rgba(250, 246, 240, 0.15) 100%
+    );
+  }
+}
+
+.story-preload-toast {
+  @apply absolute bottom-6 left-6 sm:left-10 z-30 bg-cream-50/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-cream-200 shadow-sm flex items-center gap-3;
+}
+
+.story-preload-label {
+  @apply text-[11px] font-semibold uppercase tracking-wider text-espresso-700;
+}
+
+.story-overlay-container {
+  @apply relative z-20 max-w-7xl mx-auto h-full px-6 sm:px-10 flex items-center;
+}
+
+.story-chapter-stage {
+  @apply relative w-full max-w-lg min-h-[280px];
+}
+
+.story-chapter-badge {
+  @apply inline-flex w-fit items-center gap-2 px-3 py-1 rounded-full bg-cream-200/90 text-terracotta-600 text-xs font-bold tracking-wider uppercase mb-4 border border-terracotta-500/15;
+}
+
+.story-chapter-title {
+  @apply font-display text-4xl sm:text-5xl lg:text-6xl font-semibold text-espresso-900 leading-[1.08] whitespace-pre-line mb-4;
+}
+
+.story-chapter-subtitle {
+  @apply text-base sm:text-lg text-espresso-700 leading-relaxed max-w-md mb-6;
+}
+
+.story-scroll-cue {
+  @apply inline-flex items-center gap-2.5 text-sm font-semibold text-terracotta-600;
+}
+
+.story-scroll-cue-ring {
+  @apply w-8 h-8 rounded-full border border-terracotta-500/40 flex items-center justify-center bg-cream-50/70;
+}
+
+.story-cta-btn {
+  @apply inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-terracotta-500 text-white font-semibold text-sm shadow-md hover:bg-terracotta-600 transition-colors;
+}
+
+.story-dots-rail {
+  @apply hidden sm:flex flex-col gap-2.5 absolute right-6 top-1/2 -translate-y-1/2 z-30;
+}
+
+.story-dot {
+  @apply w-2 h-2 rounded-full bg-espresso-900/25 transition-all duration-300;
+}
+
+.story-dot[data-active="true"] {
+  @apply h-8 bg-terracotta-500;
+}
+

@@ -1,0 +1,462 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   menuShowcase.css — Unified 94-Frame Landing + 3D Round Table + Details
+   ========================================================================== */
+
+.menu-unified-track {
+  position: relative;
+  height: 280vh;
+  background-color: #faf6f0;
+}
+
+.menu-sticky-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  background-color: #faf6f0;
+  display: flex;
+  align-items: center;
+}
+
+/* 94-frame bowl landing canvas layer */
+.menu-frames-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.menu-frames-layer[data-interactive="false"] {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.menu-frames-layer[data-interactive="true"] {
+  opacity: 0;
+  transform: translateX(-22%) scale(0.86);
+}
+
+.menu-landing-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.menu-landing-top-blend {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 110px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(250, 246, 240, 0) 0%, #faf6f0 100%);
+}
+
+/* Interactive Round Table + Food Details Layer */
+.menu-interactive-layer {
+  @apply relative z-20 w-full py-20 px-5 sm:px-10;
+}
+
+.menu-interactive-layer[data-interactive="false"] {
+  pointer-events: none;
+}
+
+.menu-interactive-layer[data-interactive="true"] {
+  pointer-events: auto;
+}
+
+.menu-header-reveal {
+  @apply flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8;
+  transition: opacity 0.65s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-interactive-layer[data-interactive="false"] .menu-header-reveal {
+  opacity: 0;
+  transform: translateY(-18px);
+}
+
+.menu-interactive-layer[data-interactive="true"] .menu-header-reveal {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.menu-table-col {
+  @apply lg:col-span-7 flex flex-col items-center;
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-interactive-layer[data-interactive="false"] .menu-table-col {
+  opacity: 0;
+  transform: translateX(30%) scale(1.06);
+}
+
+.menu-interactive-layer[data-interactive="true"] .menu-table-col {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.menu-details-col {
+  @apply lg:col-span-5 space-y-5 bg-cream-50/95 border border-cream-200 rounded-3xl p-6 sm:p-7 shadow-sm;
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+}
+
+.menu-interactive-layer[data-interactive="false"] .menu-details-col {
+  opacity: 0;
+  transform: translateX(64px);
+}
+
+.menu-interactive-layer[data-interactive="true"] .menu-details-col {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Category Pills & Controls */
+.menu-cat-btn {
+  @apply px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer;
+}
+
+.menu-cat-btn[data-selected="true"] {
+  @apply bg-espresso-900 text-cream-50 shadow-sm;
+}
+
+.menu-cat-btn[data-selected="false"] {
+  @apply bg-cream-200/70 text-espresso-700 hover:bg-cream-200;
+}
+
+.menu-rotate-btn {
+  @apply w-10 h-10 rounded-full border border-cream-200 bg-cream-50 hover:border-terracotta-500 hover:text-terracotta-500 flex items-center justify-center transition-colors shadow-sm cursor-pointer;
+}
+
+.menu-quick-btn {
+  @apply flex items-center justify-between gap-2.5 p-2 rounded-2xl border text-left transition-all cursor-pointer;
+}
+
+.menu-quick-btn[data-selected="true"] {
+  @apply border-terracotta-500 bg-cream-100 shadow-xs;
+}
+
+.menu-quick-btn[data-selected="false"] {
+  @apply border-cream-200/80 bg-white/60 hover:border-terracotta-500/40;
+}
+
+/* ==========================================================================
+   3D Round Dining Table Stage (Left Column) — Uses Real Oak Table Photo
+   ========================================================================== */
+.round-table-stage {
+  position: relative;
+  width: 100%;
+  max-width: 660px;
+  height: 495px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+  --orbit-scale: 1;
+}
+
+.round-table-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  transform: scale(1.26);
+  transform-origin: 50% 35%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(
+    ellipse 66% 68% at 50% 50%,
+    #000 55%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    ellipse 66% 68% at 50% 50%,
+    #000 55%,
+    transparent 96%
+  );
+}
+
+.round-table-bowl {
+  position: absolute;
+  top: 31%;
+  left: 50%;
+  width: 96px;
+  height: 96px;
+  margin-top: -54px;
+  margin-left: -48px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  z-index: var(--bowl-z, 10);
+  opacity: var(--bowl-opacity, 1);
+  transform: translate3d(
+      calc(var(--bowl-x, 0px) * var(--orbit-scale)),
+      calc(var(--bowl-y, 0px) * var(--orbit-scale)),
+      0
+    )
+    scale(var(--bowl-scale, 1));
+  transition:
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease,
+    filter 0.4s ease;
+}
+
+/* Pure external CSS slot positioning (zero inline style attributes in JSX) */
+.round-table-bowl[data-count="1"][data-slot="0"] {
+  --bowl-x: 0px; --bowl-y: 0px; --bowl-scale: 1.45; --bowl-z: 40; --bowl-opacity: 1;
+}
+
+.round-table-bowl[data-count="2"][data-slot="0"] {
+  --bowl-x: 0px; --bowl-y: 62px; --bowl-scale: 1.18; --bowl-z: 40; --bowl-opacity: 1;
+}
+.round-table-bowl[data-count="2"][data-slot="1"] {
+  --bowl-x: 0px; --bowl-y: -62px; --bowl-scale: 0.84; --bowl-z: 10; --bowl-opacity: 0.88;
+}
+
+.round-table-bowl[data-count="3"][data-slot="0"] {
+  --bowl-x: 0px; --bowl-y: 70px; --bowl-scale: 1.18; --bowl-z: 40; --bowl-opacity: 1;
+}
+.round-table-bowl[data-count="3"][data-slot="1"] {
+  --bowl-x: 139px; --bowl-y: -35px; --bowl-scale: 0.91; --bowl-z: 18; --bowl-opacity: 0.91;
+}
+.round-table-bowl[data-count="3"][data-slot="2"] {
+  --bowl-x: -139px; --bowl-y: -35px; --bowl-scale: 0.91; --bowl-z: 18; --bowl-opacity: 0.91;
+}
+
+.round-table-bowl[data-count="4"][data-slot="0"] {
+  --bowl-x: 0px; --bowl-y: 70px; --bowl-scale: 1.18; --bowl-z: 40; --bowl-opacity: 1;
+}
+.round-table-bowl[data-count="4"][data-slot="1"] {
+  --bowl-x: 160px; --bowl-y: 0px; --bowl-scale: 1; --bowl-z: 25; --bowl-opacity: 0.94;
+}
+.round-table-bowl[data-count="4"][data-slot="2"] {
+  --bowl-x: 0px; --bowl-y: -70px; --bowl-scale: 0.82; --bowl-z: 10; --bowl-opacity: 0.88;
+}
+.round-table-bowl[data-count="4"][data-slot="3"] {
+  --bowl-x: -160px; --bowl-y: 0px; --bowl-scale: 1; --bowl-z: 25; --bowl-opacity: 0.94;
+}
+
+.round-table-bowl[data-count="5"][data-slot="0"] {
+  --bowl-x: 0px; --bowl-y: 70px; --bowl-scale: 1.18; --bowl-z: 40; --bowl-opacity: 1;
+}
+.round-table-bowl[data-count="5"][data-slot="1"] {
+  --bowl-x: 152px; --bowl-y: 22px; --bowl-scale: 1.06; --bowl-z: 30; --bowl-opacity: 0.96;
+}
+.round-table-bowl[data-count="5"][data-slot="2"] {
+  --bowl-x: 94px; --bowl-y: -57px; --bowl-scale: 0.85; --bowl-z: 13; --bowl-opacity: 0.89;
+}
+.round-table-bowl[data-count="5"][data-slot="3"] {
+  --bowl-x: -94px; --bowl-y: -57px; --bowl-scale: 0.85; --bowl-z: 13; --bowl-opacity: 0.89;
+}
+.round-table-bowl[data-count="5"][data-slot="4"] {
+  --bowl-x: -152px; --bowl-y: 22px; --bowl-scale: 1.06; --bowl-z: 30; --bowl-opacity: 0.96;
+}
+
+.round-table-bowl[data-count="6"][data-slot="0"] {
+  --bowl-x: 0px; --bowl-y: 70px; --bowl-scale: 1.18; --bowl-z: 40; --bowl-opacity: 1;
+}
+.round-table-bowl[data-count="6"][data-slot="1"] {
+  --bowl-x: 139px; --bowl-y: 35px; --bowl-scale: 1.09; --bowl-z: 33; --bowl-opacity: 0.97;
+}
+.round-table-bowl[data-count="6"][data-slot="2"] {
+  --bowl-x: 139px; --bowl-y: -35px; --bowl-scale: 0.91; --bowl-z: 18; --bowl-opacity: 0.91;
+}
+.round-table-bowl[data-count="6"][data-slot="3"] {
+  --bowl-x: 0px; --bowl-y: -70px; --bowl-scale: 0.82; --bowl-z: 10; --bowl-opacity: 0.88;
+}
+.round-table-bowl[data-count="6"][data-slot="4"] {
+  --bowl-x: -139px; --bowl-y: -35px; --bowl-scale: 0.91; --bowl-z: 18; --bowl-opacity: 0.91;
+}
+.round-table-bowl[data-count="6"][data-slot="5"] {
+  --bowl-x: -139px; --bowl-y: 35px; --bowl-scale: 1.09; --bowl-z: 33; --bowl-opacity: 0.97;
+}
+
+.round-table-bowl[data-active="true"] {
+  filter: drop-shadow(0 14px 12px rgba(48, 28, 12, 0.42));
+}
+
+.round-table-bowl[data-active="false"] {
+  filter: drop-shadow(0 9px 8px rgba(48, 28, 12, 0.32));
+}
+
+.round-table-bowl[data-active="false"]:hover {
+  filter: drop-shadow(0 13px 12px rgba(180, 75, 35, 0.36));
+}
+
+.bowl-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.round-table-bowl[data-active="true"]:hover .bowl-image {
+  transform: scale(1.06) rotate(3deg);
+}
+
+.active-bowl-halo {
+  position: absolute;
+  inset: 14%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(200, 90, 50, 0.18) 0%,
+    rgba(250, 246, 240, 0) 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   Live Rising Steam / Smoke Animation for Hot Bowls
+   ========================================================================== */
+.steam-layer {
+  position: absolute;
+  top: -32%;
+  left: 50%;
+  width: 82%;
+  height: 62%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 25;
+  overflow: visible;
+}
+
+@keyframes riseSteamOne {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) translateX(0) scaleX(0.85) scaleY(0.75);
+  }
+  25% {
+    opacity: 0.7;
+  }
+  65% {
+    opacity: 0.4;
+    transform: translateY(-34px) translateX(10px) scaleX(1.15) scaleY(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-84px) translateX(-8px) scaleX(1.35) scaleY(1.25);
+  }
+}
+
+@keyframes riseSteamTwo {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) translateX(0) scaleX(0.9) scaleY(0.8);
+  }
+  30% {
+    opacity: 0.6;
+  }
+  70% {
+    opacity: 0.35;
+    transform: translateY(-38px) translateX(-12px) scaleX(1.2) scaleY(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-88px) translateX(10px) scaleX(1.4) scaleY(1.3);
+  }
+}
+
+@keyframes riseSteamThree {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) translateX(4px) scale(0.8);
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-78px) translateX(-6px) scale(1.3);
+  }
+}
+
+.steam-wisp-1 {
+  animation: riseSteamOne 3.4s ease-in-out infinite;
+  filter: blur(5px);
+}
+
+.steam-wisp-2 {
+  animation: riseSteamTwo 4.1s ease-in-out 0.9s infinite;
+  filter: blur(6px);
+}
+
+.steam-wisp-3 {
+  animation: riseSteamThree 3.7s ease-in-out 1.8s infinite;
+  filter: blur(5px);
+}
+
+@keyframes coolFloat {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: translateY(0) scale(0.95);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+.cool-aura-dot {
+  animation: coolFloat 3.2s ease-in-out infinite;
+}
+
+.cool-aura-dot-delayed {
+  animation: coolFloat 3.8s ease-in-out 1.2s infinite;
+}
+
+@media (max-width: 1024px) {
+  .menu-unified-track {
+    height: auto;
+  }
+
+  .menu-sticky-stage {
+    position: relative;
+    min-height: auto;
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  .menu-frames-layer {
+    display: none;
+  }
+
+  .menu-interactive-layer[data-interactive="false"] .menu-header-reveal,
+  .menu-interactive-layer[data-interactive="false"] .menu-table-col,
+  .menu-interactive-layer[data-interactive="false"] .menu-details-col {
+    opacity: 1;
+    transform: none;
+  }
+
+  .menu-interactive-layer[data-interactive="false"] {
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .round-table-stage {
+    height: 320px;
+    --orbit-scale: 0.65;
+  }
+
+  .round-table-bowl {
+    width: 82px;
+    height: 82px;
+    margin-top: -46px;
+    margin-left: -41px;
+  }
+}
