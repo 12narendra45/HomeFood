@@ -45,13 +45,14 @@ import {
   uploadAdminMenuImage,
 } from '../services/api';
 import { getTodayIsoDate } from '../data/fallbackServiceData';
+import AdminOrdersTab from './AdminOrdersTab';
 import '../styles/adminPanel.css';
 
 const ADMIN_TABS = [
   { id: 'overview', label: 'Overview & Settings', Icon: LayoutDashboard },
   { id: 'catalog', label: 'Food Catalog', Icon: Utensils },
   { id: 'specials', label: "Table Specials & Daily Menu", Icon: Sparkles },
-  { id: 'orders', label: 'Orders & Delivery (Next)', Icon: ShoppingBag, upcoming: true },
+  { id: 'orders', label: 'Orders & Delivery', Icon: ShoppingBag },
   { id: 'areas', label: 'Zones, Slots & Plans (Next)', Icon: Truck, upcoming: true },
   { id: 'reports', label: 'Customers, Reports & Expenses (Next)', Icon: TrendingUp, upcoming: true },
 ];
@@ -1133,6 +1134,8 @@ export default function AdminPanel({ token, user, onClose, onMenuMutated }) {
                 </div>
               </div>
             </div>
+          ) : activeTab === 'orders' ? (
+            <AdminOrdersTab token={token} />
           ) : (
             <div className="admin-upcoming-card">
               <h3 className="font-display text-xl font-semibold text-espresso-900">

@@ -72,7 +72,6 @@ export default function AdminOrdersTab({ token }) {
   const [okMsg, setOkMsg] = useState('');
 
   const loadOrdersBoard = useCallback(async () => {
-    setErrorMsg('');
     try {
       const [ordersRes, driversRes, assignRes] = await Promise.all([
         scope === 'today'
@@ -81,6 +80,7 @@ export default function AdminOrdersTab({ token }) {
         fetchDeliveryDrivers(token),
         fetchAdminAssignments(token),
       ]);
+      setErrorMsg('');
       setOrders(ordersRes.orders || []);
       setDrivers(driversRes.customers || []);
       setAssignments(assignRes.assignments || []);
@@ -92,8 +92,32 @@ export default function AdminOrdersTab({ token }) {
   }, [token, scope, dateFilter, statusFilter]);
 
   useEffect(() => {
-    if (token) loadOrdersBoard();
-  }, [token, loadOrdersBoard]);
+    if (!token) return undefined;
+    let mounted = true;
+    Promise.all([
+      scope === 'today'
+        ? fetchAdminTodayOrders(token)
+        : fetchAdminOrders(token, { date: dateFilter, status: statusFilter }),
+      fetchDeliveryDrivers(token),
+      fetchAdminAssignments(token),
+    ])
+      .then(([ordersRes, driversRes, assignRes]) => {
+        if (!mounted) return;
+        setErrorMsg('');
+        setOrders(ordersRes.orders || []);
+        setDrivers(driversRes.customers || []);
+        setAssignments(assignRes.assignments || []);
+      })
+      .catch((err) => {
+        if (mounted) setErrorMsg(err.message);
+      })
+      .finally(() => {
+        if (mounted) setIsLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [token, scope, dateFilter, statusFilter]);
 
   const handleStatusChange = async (orderId, nextStatus) => {
     setIsBusy(true);
