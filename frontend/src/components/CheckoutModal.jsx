@@ -45,6 +45,7 @@ export default function CheckoutModal({
   fallbackDeliveryFee,
   onManageAddresses,
   onOrderSuccess,
+  onViewOrders,
   onClose,
 }) {
   const defaultAddr = addresses.find((a) => a.is_default) || addresses[0] || null;
@@ -283,9 +284,20 @@ export default function CheckoutModal({
                 </p>
               </div>
 
-              <button type="button" onClick={onClose} className="checkout-submit-btn mx-auto">
-                Done
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {onViewOrders && (
+                  <button
+                    type="button"
+                    onClick={onViewOrders}
+                    className="checkout-submit-btn"
+                  >
+                    Track My Order
+                  </button>
+                )}
+                <button type="button" onClick={onClose} className="checkout-link-btn px-4 py-2">
+                  Done
+                </button>
+              </div>
             </div>
           ) : stage === 'gateway' && pendingPayment ? (
             <div className="checkout-gateway-box">

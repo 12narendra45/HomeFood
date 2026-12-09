@@ -16,6 +16,7 @@ import AuthModal from './components/AuthModal';
 import ProfileModal from './components/ProfileModal';
 import ServiceAreaModal from './components/ServiceAreaModal';
 import CheckoutModal from './components/CheckoutModal';
+import OrdersModal from './components/OrdersModal';
 import AdminPanel from './components/AdminPanel';
 import { useAuth } from './hooks/useAuth';
 import {
@@ -41,6 +42,7 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [menuRefreshKey, setMenuRefreshKey] = useState(0);
   const [menuItems, setMenuItems] = useState([]);
@@ -202,6 +204,7 @@ export default function App() {
         onOpenCart={() => setIsCartOpen(true)}
         user={user}
         onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenOrders={() => setIsOrdersOpen(true)}
         onOpenProfile={(tab) => setProfileDrawer({ open: true, tab })}
         onOpenAdmin={() => setIsAdminOpen(true)}
         onLogout={logout}
@@ -564,7 +567,24 @@ export default function App() {
             setProfileDrawer({ open: true, tab: 'addresses' });
           }}
           onOrderSuccess={() => setCart([])}
+          onViewOrders={() => {
+            setIsCheckoutOpen(false);
+            setIsOrdersOpen(true);
+          }}
           onClose={() => setIsCheckoutOpen(false)}
+        />
+      )}
+
+      {/* Step 4: Customer Orders History, Live Tracking & Cancellation */}
+      {isOrdersOpen && isAuthenticated && (
+        <OrdersModal
+          token={token}
+          menuItems={menuItems}
+          onReorderDish={(dish) => {
+            handleAddToCart(dish);
+            setIsCartOpen(true);
+          }}
+          onClose={() => setIsOrdersOpen(false)}
         />
       )}
 

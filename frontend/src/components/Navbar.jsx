@@ -9,6 +9,7 @@ import {
   ChevronDown,
   LogOut,
   MapPin,
+  Package,
   Shield,
   ShoppingBag,
   User,
@@ -21,6 +22,7 @@ export default function Navbar({
   onOpenCart,
   user,
   onOpenAuth,
+  onOpenOrders,
   onOpenProfile,
   onOpenAdmin,
   onLogout,
@@ -102,6 +104,19 @@ export default function Navbar({
                     </p>
                     <p className="text-[11px] text-espresso-700">+91 {user.phone}</p>
                   </div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenOrders();
+                    }}
+                    className="hf-account-item"
+                  >
+                    <Package className="w-3.5 h-3.5 text-terracotta-500" />
+                    My Orders &amp; Tracking
+                  </button>
 
                   <button
                     type="button"

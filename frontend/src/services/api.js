@@ -266,6 +266,26 @@ export function verifyPayment(token, { paymentId, gatewayPaymentId, gatewaySigna
 }
 
 /* ============================================================================
+   Customer Orders & Live Tracking (/orders/*)
+   ============================================================================ */
+
+export function fetchMyOrders(token) {
+  return apiRequest('/orders', { token });
+}
+
+export function fetchOrderTracking(orderId) {
+  return apiRequest(`/orders/${orderId}/tracking`);
+}
+
+export function cancelMyOrder(token, orderId, reason) {
+  return apiRequest(`/orders/${orderId}/cancel`, {
+    method: 'POST',
+    token,
+    body: { reason },
+  });
+}
+
+/* ============================================================================
    Admin Task 1: Dashboard Summary, Settings & Menu CRUD (/admin/*)
    ============================================================================ */
 
