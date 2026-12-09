@@ -10,6 +10,7 @@ import {
   LogOut,
   MapPin,
   Package,
+  Repeat,
   Shield,
   ShoppingBag,
   User,
@@ -23,6 +24,7 @@ export default function Navbar({
   user,
   onOpenAuth,
   onOpenOrders,
+  onOpenSubscriptions,
   onOpenProfile,
   onOpenAdmin,
   onLogout,
@@ -67,6 +69,9 @@ export default function Navbar({
           </a>
           <a href="#full-menu" className="hf-nav-link">
             Menu
+          </a>
+          <a href="#plans" className="hf-nav-link">
+            Meal Plans
           </a>
           <span className="hf-status-pill">
             <span className="hf-status-dot" />
@@ -116,6 +121,19 @@ export default function Navbar({
                   >
                     <Package className="w-3.5 h-3.5 text-terracotta-500" />
                     My Orders &amp; Tracking
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenSubscriptions();
+                    }}
+                    className="hf-account-item"
+                  >
+                    <Repeat className="w-3.5 h-3.5 text-terracotta-500" />
+                    My Meal Plans
                   </button>
 
                   <button

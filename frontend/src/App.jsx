@@ -17,12 +17,16 @@ import ProfileModal from './components/ProfileModal';
 import ServiceAreaModal from './components/ServiceAreaModal';
 import CheckoutModal from './components/CheckoutModal';
 import OrdersModal from './components/OrdersModal';
+import SubscriptionsSection from './components/SubscriptionsSection';
+import MySubscriptionsModal from './components/MySubscriptionsModal';
 import AdminPanel from './components/AdminPanel';
 import { useAuth } from './hooks/useAuth';
+import { FALLBACK_PLANS } from './data/fallbackServiceData';
 import {
   fetchAddresses,
   fetchDeliverySlots,
   fetchServiceAreas,
+  fetchSubscriptionPlans,
   fetchTodayMenu,
 } from './services/api';
 import {
@@ -43,13 +47,33 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [isSubsOpen, setIsSubsOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [menuRefreshKey, setMenuRefreshKey] = useState(0);
   const [menuItems, setMenuItems] = useState([]);
   const [tableSpecialIds, setTableSpecialIds] = useState([]);
   const [menuSource, setMenuSource] = useState('loading');
+  const [subscriptionPlans, setSubscriptionPlans] = useState(FALLBACK_PLANS);
+  const [selectedPlanForSub, setSelectedPlanForSub] = useState(null);
+  const [pendingPlan, setPendingPlan] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(false);
   const [profileDrawer, setProfileDrawer] = useState({ open: false, tab: 'profile' });
+
+  useEffect(() => {
+    let active = true;
+    fetchSubscriptionPlans()
+      .then((res) => {
+        if (active && Array.isArray(res?.plans) && res.plans.length > 0) {
+          setSubscriptionPlans(res.plans);
+        }
+      })
+      .catch(() => {
+        // Offline fallback remains active
+      });
+    return () => {
+      active = false;
+    };
+  }, [menuRefreshKey]);
 
   // Service Areas, Delivery Slots & User Default Address
   const [serviceAreas, setServiceAreas] = useState(FALLBACK_AREAS);
@@ -205,6 +229,10 @@ export default function App() {
         user={user}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenOrders={() => setIsOrdersOpen(true)}
+        onOpenSubscriptions={() => {
+          setSelectedPlanForSub(null);
+          setIsSubsOpen(true);
+        }}
         onOpenProfile={(tab) => setProfileDrawer({ open: true, tab })}
         onOpenAdmin={() => setIsAdminOpen(true)}
         onLogout={logout}
@@ -232,6 +260,29 @@ export default function App() {
           cart={cart}
           onAddToCart={handleAddToCart}
           onUpdateQty={handleUpdateQty}
+        />
+
+        {/* Step 5: Weekly & Monthly Home Meal Subscription Plans */}
+        <SubscriptionsSection
+          plans={subscriptionPlans}
+          isAuthenticated={isAuthenticated}
+          onSelectPlan={(plan) => {
+            if (!isAuthenticated) {
+              setPendingPlan(plan);
+              setIsAuthOpen(true);
+            } else {
+              setSelectedPlanForSub(plan);
+              setIsSubsOpen(true);
+            }
+          }}
+          onOpenMyPlans={() => {
+            if (!isAuthenticated) {
+              setIsAuthOpen(true);
+            } else {
+              setSelectedPlanForSub(null);
+              setIsSubsOpen(true);
+            }
+          }}
         />
       </main>
 
@@ -510,12 +561,17 @@ export default function App() {
           onClose={() => {
             setIsAuthOpen(false);
             setPendingCheckout(false);
+            setPendingPlan(null);
           }}
           onLoginSuccess={(nextToken, nextUser) => {
             loginSuccess(nextToken, nextUser);
             if (pendingCheckout) {
               setPendingCheckout(false);
               setIsCheckoutOpen(true);
+            } else if (pendingPlan) {
+              setSelectedPlanForSub(pendingPlan);
+              setPendingPlan(null);
+              setIsSubsOpen(true);
             }
           }}
         />
@@ -585,6 +641,24 @@ export default function App() {
             setIsCartOpen(true);
           }}
           onClose={() => setIsOrdersOpen(false)}
+        />
+      )}
+
+      {/* Step 5: Customer Meal Subscriptions Drawer */}
+      {isSubsOpen && isAuthenticated && (
+        <MySubscriptionsModal
+          token={token}
+          initialPlan={selectedPlanForSub}
+          addresses={activeAddresses}
+          onManageAddresses={() => {
+            setIsSubsOpen(false);
+            setProfileDrawer({ open: true, tab: 'addresses' });
+          }}
+          onClearInitialPlan={() => setSelectedPlanForSub(null)}
+          onClose={() => {
+            setIsSubsOpen(false);
+            setSelectedPlanForSub(null);
+          }}
         />
       )}
 

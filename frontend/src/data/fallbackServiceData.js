@@ -65,6 +65,39 @@ export const FALLBACK_SLOTS = [
   },
 ];
 
+export const FALLBACK_PLANS = [
+  {
+    id: 1,
+    name: 'Weekly Trial Pack (6 Days)',
+    description: '6 fresh lunch meals for hostel students & professionals testing our kitchen.',
+    meals_count: 6,
+    meals_per_day: 1,
+    validity_days: 7,
+    price: 390,
+    is_active: true,
+  },
+  {
+    id: 2,
+    name: 'Monthly Lunch Plan (26 Days)',
+    description: 'One fresh Andhra homestyle meal every day for 26 days (excluding Sundays).',
+    meals_count: 26,
+    meals_per_day: 1,
+    validity_days: 30,
+    price: 1690,
+    is_active: true,
+  },
+  {
+    id: 3,
+    name: 'Lunch & Dinner Saver (26 Days)',
+    description: 'Two hot homemade meals daily (Lunch + Dinner) for 26 working days.',
+    meals_count: 52,
+    meals_per_day: 2,
+    validity_days: 30,
+    price: 3200,
+    is_active: true,
+  },
+];
+
 export function toLocalIsoDate(dateObj = new Date()) {
   const year = dateObj.getFullYear();
   const month = String(dateObj.getMonth() + 1).padStart(2, '0');

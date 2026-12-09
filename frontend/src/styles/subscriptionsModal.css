@@ -1,0 +1,294 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   subscriptionsModal.css — Step 5 Meal Subscriptions Drawer
+   Self-contained styles using theme tokens (cream, terracotta, espresso, sage)
+   ========================================================================== */
+
+.sub-backdrop {
+  @apply fixed inset-0 z-50 flex justify-end bg-espresso-900/55 backdrop-blur-xs;
+}
+
+.sub-drawer {
+  @apply relative w-full max-w-2xl h-full bg-cream-50 text-espresso-900 shadow-2xl border-l border-cream-200 flex flex-col overflow-hidden;
+}
+
+.sub-header {
+  @apply px-5 sm:px-7 py-5 bg-white border-b border-cream-200 flex items-start justify-between gap-4 shrink-0;
+}
+
+.sub-eyebrow {
+  @apply inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta-600;
+}
+
+.sub-title {
+  @apply text-xl sm:text-2xl font-display font-bold text-espresso-900 mt-1;
+}
+
+.sub-subtitle {
+  @apply text-xs sm:text-sm text-espresso-700 mt-0.5;
+}
+
+.sub-close-btn {
+  @apply p-2 rounded-full text-espresso-700 hover:text-espresso-900 hover:bg-cream-200/70 transition-colors cursor-pointer;
+}
+
+.sub-body {
+  @apply flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-5;
+}
+
+.sub-alert-error {
+  @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm text-red-700 flex items-start gap-2.5;
+}
+
+.sub-alert-success {
+  @apply rounded-xl border border-sage-600/30 bg-sage-600/10 px-4 py-3 text-xs sm:text-sm text-sage-600 flex items-start gap-2.5;
+}
+
+/* Subscribe Plan Form Card */
+.sub-purchase-card {
+  @apply rounded-2xl border-2 border-terracotta-500/35 bg-white p-5 shadow-md space-y-4;
+}
+
+.sub-purchase-head {
+  @apply flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-cream-200;
+}
+
+.sub-plan-badge {
+  @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-terracotta-500/10 text-terracotta-600 border border-terracotta-500/25 text-[11px] font-bold uppercase tracking-wider;
+}
+
+.sub-purchase-title {
+  @apply text-lg font-display font-bold text-espresso-900 mt-1.5;
+}
+
+.sub-purchase-meta {
+  @apply text-xs text-espresso-700 mt-0.5;
+}
+
+.sub-purchase-price {
+  @apply text-right;
+}
+
+.sub-purchase-amount {
+  @apply text-2xl font-display font-bold text-terracotta-600;
+}
+
+.sub-purchase-unit {
+  @apply text-[11px] text-espresso-700;
+}
+
+.sub-form-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-3.5;
+}
+
+.sub-field {
+  @apply flex flex-col gap-1.5;
+}
+
+.sub-field-full {
+  @apply sm:col-span-2 flex flex-col gap-1.5;
+}
+
+.sub-label-row {
+  @apply flex items-center justify-between gap-2;
+}
+
+.sub-label {
+  @apply text-xs font-semibold text-espresso-900;
+}
+
+.sub-link-btn {
+  @apply text-xs font-semibold text-terracotta-600 hover:text-terracotta-500 underline underline-offset-2 cursor-pointer;
+}
+
+.sub-input,
+.sub-select {
+  @apply w-full rounded-xl border border-cream-200 bg-cream-50/70 px-3.5 py-2.5 text-sm text-espresso-900 placeholder:text-espresso-700/60 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 focus:border-terracotta-500 transition;
+}
+
+.sub-slot-grid {
+  @apply grid grid-cols-3 gap-2;
+}
+
+.sub-slot-pill {
+  @apply flex flex-col items-center justify-center gap-0.5 rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-2.5 text-xs font-semibold text-espresso-700 hover:border-terracotta-500 transition cursor-pointer;
+}
+
+.sub-slot-pill-active {
+  @apply border-terracotta-600 bg-terracotta-500/10 text-terracotta-600 ring-1 ring-terracotta-500/40;
+}
+
+.sub-slot-hint {
+  @apply text-[10px] font-normal text-espresso-700;
+}
+
+.sub-address-list {
+  @apply grid grid-cols-1 gap-2;
+}
+
+.sub-address-option {
+  @apply flex items-start gap-2.5 rounded-xl border border-cream-200 bg-cream-50/60 p-3 text-left hover:border-terracotta-500 transition cursor-pointer;
+}
+
+.sub-address-option-active {
+  @apply border-terracotta-600 bg-terracotta-500/10 ring-1 ring-terracotta-500/30;
+}
+
+.sub-purchase-actions {
+  @apply flex flex-wrap items-center justify-end gap-2.5 pt-2;
+}
+
+.sub-btn-ghost {
+  @apply inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-cream-200 bg-white text-xs sm:text-sm font-semibold text-espresso-700 hover:bg-cream-100 transition cursor-pointer;
+}
+
+.sub-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-terracotta-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-terracotta-500 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer;
+}
+
+/* My Subscriptions Section */
+.sub-section-head {
+  @apply flex items-center justify-between gap-3 pt-1;
+}
+
+.sub-section-title {
+  @apply text-sm font-bold uppercase tracking-wider text-espresso-700;
+}
+
+.sub-refresh-btn {
+  @apply inline-flex items-center gap-1.5 text-xs font-semibold text-espresso-700 hover:text-terracotta-600 cursor-pointer;
+}
+
+.sub-loading-box,
+.sub-empty-box {
+  @apply rounded-2xl border border-dashed border-cream-200 bg-white/80 p-8 text-center flex flex-col items-center justify-center gap-2.5;
+}
+
+.sub-empty-title {
+  @apply text-base font-display font-bold text-espresso-900;
+}
+
+.sub-empty-text {
+  @apply text-xs sm:text-sm text-espresso-700 max-w-sm;
+}
+
+.sub-cards-list {
+  @apply space-y-4;
+}
+
+.sub-card {
+  @apply rounded-2xl border border-cream-200 bg-white p-4 sm:p-5 shadow-xs space-y-4;
+}
+
+.sub-card-top {
+  @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+.sub-card-name {
+  @apply text-base sm:text-lg font-display font-bold text-espresso-900;
+}
+
+.sub-card-slot {
+  @apply inline-flex items-center gap-1.5 text-xs font-medium text-espresso-700 mt-1;
+}
+
+.sub-status-chip {
+  @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide border;
+}
+
+.sub-status-active {
+  @apply bg-sage-600/12 text-sage-600 border-sage-600/30;
+}
+
+.sub-status-paused {
+  @apply bg-amber-50 text-amber-800 border-amber-300;
+}
+
+.sub-status-completed {
+  @apply bg-cream-100 text-espresso-700 border-cream-200;
+}
+
+.sub-status-cancelled {
+  @apply bg-red-50 text-red-700 border-red-200;
+}
+
+.sub-progress-wrap {
+  @apply rounded-xl bg-cream-50 border border-cream-200 p-3.5 space-y-2;
+}
+
+.sub-progress-labels {
+  @apply flex items-center justify-between text-xs font-semibold text-espresso-700;
+}
+
+.sub-progress-count {
+  @apply text-terracotta-600 font-bold;
+}
+
+.sub-progress {
+  @apply w-full h-2.5 rounded-full overflow-hidden appearance-none bg-cream-200;
+}
+
+.sub-progress::-webkit-progress-bar {
+  @apply bg-cream-200 rounded-full;
+}
+
+.sub-progress::-webkit-progress-value {
+  @apply bg-terracotta-500 rounded-full transition-all duration-300;
+}
+
+.sub-progress::-moz-progress-bar {
+  @apply bg-terracotta-500 rounded-full;
+}
+
+.sub-meta-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-espresso-700;
+}
+
+.sub-meta-item {
+  @apply flex items-start gap-2 rounded-lg bg-cream-50/80 px-3 py-2 border border-cream-200;
+}
+
+.sub-actions-row {
+  @apply flex flex-wrap items-center gap-2 pt-3 border-t border-cream-200;
+}
+
+.sub-action-btn {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-200 bg-white text-xs font-semibold text-espresso-700 hover:bg-cream-50 hover:border-espresso-700/30 disabled:opacity-50 transition cursor-pointer;
+}
+
+.sub-action-btn-amber {
+  @apply border-amber-300 bg-amber-50/70 text-amber-800 hover:bg-amber-100;
+}
+
+.sub-action-btn-sage {
+  @apply border-sage-600/35 bg-sage-600/10 text-sage-600 hover:bg-sage-600/20;
+}
+
+.sub-inline-panel {
+  @apply rounded-xl border border-cream-200 bg-cream-50 p-3.5 space-y-3;
+}
+
+.sub-inline-title {
+  @apply text-xs font-bold text-espresso-900 flex items-center gap-1.5;
+}
+
+.sub-history-list {
+  @apply space-y-2 max-h-56 overflow-y-auto pr-1;
+}
+
+.sub-history-item {
+  @apply flex items-start justify-between gap-3 rounded-lg bg-white px-3 py-2 border border-cream-200 text-xs;
+}
+
+.sub-history-action {
+  @apply font-bold capitalize text-espresso-900;
+}
+
+.sub-history-notes {
+  @apply text-espresso-700 mt-0.5;
+}
+
+.sub-history-date {
+  @apply text-[11px] font-medium text-espresso-700 whitespace-nowrap;
+}

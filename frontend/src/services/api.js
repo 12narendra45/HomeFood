@@ -5,7 +5,7 @@
  */
 
 import { FALLBACK_MENU } from '../data/fallbackMenu';
-import { FALLBACK_AREAS, FALLBACK_SLOTS } from '../data/fallbackServiceData';
+import { FALLBACK_AREAS, FALLBACK_PLANS, FALLBACK_SLOTS } from '../data/fallbackServiceData';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -475,8 +475,55 @@ export function deleteAdminDeliverySlot(token, id) {
   });
 }
 
-export function fetchSubscriptionPlans() {
-  return apiRequest('/subscription-plans');
+export async function fetchSubscriptionPlans() {
+  try {
+    const payload = await apiRequest('/subscription-plans');
+    if (Array.isArray(payload.plans)) {
+      return payload;
+    }
+    return { success: true, plans: FALLBACK_PLANS, source: 'preview' };
+  } catch {
+    return { success: true, plans: FALLBACK_PLANS, source: 'preview' };
+  }
+}
+
+export function fetchMySubscriptions(token) {
+  return apiRequest('/subscriptions/my', { token });
+}
+
+export function purchaseSubscription(token, payload) {
+  return apiRequest('/subscriptions', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function pauseSubscription(token, subId, reason) {
+  return apiRequest(`/subscriptions/${subId}/pause`, {
+    method: 'POST',
+    token,
+    body: { reason },
+  });
+}
+
+export function resumeSubscription(token, subId) {
+  return apiRequest(`/subscriptions/${subId}/resume`, {
+    method: 'POST',
+    token,
+  });
+}
+
+export function skipSubscriptionMeal(token, subId, { skipDate, notes }) {
+  return apiRequest(`/subscriptions/${subId}/skip`, {
+    method: 'POST',
+    token,
+    body: { skipDate, notes },
+  });
+}
+
+export function fetchSubscriptionHistory(token, subId) {
+  return apiRequest(`/subscriptions/${subId}/history`, { token });
 }
 
 export function createAdminSubscriptionPlan(token, payload) {

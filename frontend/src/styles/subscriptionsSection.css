@@ -1,0 +1,66 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   subscriptionsSection.css — Storefront Meal Plans Section (#plans)
+   ========================================================================== */
+
+.subs-section {
+  @apply py-20 px-5 sm:px-10 bg-cream-100 border-t border-cream-200;
+}
+
+.subs-container {
+  @apply max-w-7xl mx-auto space-y-8;
+}
+
+.subs-header {
+  @apply flex flex-col lg:flex-row lg:items-end justify-between gap-4;
+}
+
+.subs-eyebrow {
+  @apply text-xs font-bold uppercase tracking-widest text-terracotta-600 mb-1.5;
+}
+
+.subs-title {
+  @apply font-display text-3xl sm:text-4xl font-semibold text-espresso-900 tracking-tight;
+}
+
+.subs-sub {
+  @apply text-sm text-espresso-700 mt-1 max-w-2xl;
+}
+
+.subs-manage-btn {
+  @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-cream-200 bg-white hover:border-terracotta-500 text-espresso-900 text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0;
+}
+
+.subs-grid {
+  @apply grid grid-cols-1 md:grid-cols-3 gap-6;
+}
+
+.subs-plan-card {
+  @apply p-6 rounded-3xl bg-cream-50 border border-cream-200 shadow-xs flex flex-col justify-between gap-5 transition-all hover:border-terracotta-500/45;
+}
+
+.subs-plan-card[data-featured="true"] {
+  @apply border-terracotta-500/60 bg-white shadow-md;
+}
+
+.subs-badge {
+  @apply inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-terracotta-500/12 text-terracotta-600 text-[11px] font-bold uppercase tracking-wider;
+}
+
+.subs-perks {
+  @apply space-y-2 text-xs text-espresso-700 pt-2 border-t border-cream-200/80;
+}
+
+.subs-perk-row {
+  @apply flex items-center gap-2;
+}
+
+.subs-cta-btn {
+  @apply w-full py-3 px-5 rounded-full bg-espresso-900 hover:bg-terracotta-500 text-cream-50 text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2;
+}
+
+.subs-plan-card[data-featured="true"] .subs-cta-btn {
+  @apply bg-terracotta-500 hover:bg-terracotta-600 text-white shadow-sm;
+}
+
