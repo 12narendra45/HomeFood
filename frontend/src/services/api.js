@@ -487,3 +487,63 @@ export function updateAdminSubscriptionStatus(token, id, updates) {
     body: updates,
   });
 }
+
+/* ============================================================================
+   Admin Task 4: Users/Roles, Customer Details, Reports & Kitchen Expenses
+   ============================================================================ */
+
+export function fetchAdminUsers(token, role = 'all') {
+  const query = role ? `?role=${encodeURIComponent(role)}` : '';
+  return apiRequest(`/admin/customers${query}`, { token });
+}
+
+export function fetchAdminCustomerDetails(token, userId) {
+  return apiRequest(`/admin/customers/${userId}`, { token });
+}
+
+export function updateAdminUserRole(token, userId, role) {
+  return apiRequest(`/admin/users/${userId}/role`, {
+    method: 'PATCH',
+    token,
+    body: { role },
+  });
+}
+
+export function fetchAdminSalesReport(token, { startDate, endDate } = {}) {
+  const params = new URLSearchParams();
+  if (startDate) params.set('startDate', startDate);
+  if (endDate) params.set('endDate', endDate);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return apiRequest(`/admin/reports/sales${query}`, { token });
+}
+
+export function fetchAdminProductReport(token) {
+  return apiRequest('/admin/reports/products', { token });
+}
+
+export function fetchAdminExpenses(token) {
+  return apiRequest('/admin/expenses', { token });
+}
+
+export function addAdminExpense(token, payload) {
+  return apiRequest('/admin/expenses', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAdminExpense(token, id, updates) {
+  return apiRequest(`/admin/expenses/${id}`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function deleteAdminExpense(token, id) {
+  return apiRequest(`/admin/expenses/${id}`, {
+    method: 'DELETE',
+    token,
+  });
+}

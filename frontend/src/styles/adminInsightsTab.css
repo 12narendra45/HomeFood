@@ -1,0 +1,50 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   adminInsightsTab.css — Customers, Staff Roles, Sales Reports & Expenses
+   ========================================================================== */
+
+.insights-summary-grid {
+  @apply grid grid-cols-2 lg:grid-cols-4 gap-3.5;
+}
+
+.insights-user-card {
+  @apply p-4 rounded-2xl bg-white border border-cream-200 space-y-2.5;
+}
+
+.insights-user-card[data-selected="true"] {
+  @apply border-terracotta-500 bg-terracotta-500/6 shadow-xs;
+}
+
+.insights-role-tag {
+  @apply px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider;
+}
+
+.insights-role-tag[data-role="admin"] {
+  @apply bg-terracotta-500/15 text-terracotta-600;
+}
+
+.insights-role-tag[data-role="kitchen_staff"] {
+  @apply bg-amber-100 text-amber-800;
+}
+
+.insights-role-tag[data-role="delivery_staff"] {
+  @apply bg-sky-100 text-sky-800;
+}
+
+.insights-role-tag[data-role="customer"] {
+  @apply bg-sage-600/12 text-sage-600;
+}
+
+.insights-rank-row {
+  @apply p-3.5 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-3;
+}
+
+.insights-rank-num {
+  @apply w-7 h-7 rounded-full bg-espresso-900 text-cream-50 text-xs font-bold flex items-center justify-center shrink-0;
+}
+
+.insights-cat-chip {
+  @apply px-2.5 py-0.5 rounded-full bg-cream-200 text-espresso-900 text-[10px] font-bold uppercase tracking-wide;
+}
+

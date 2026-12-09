@@ -47,6 +47,7 @@ import {
 import { getTodayIsoDate } from '../data/fallbackServiceData';
 import AdminOrdersTab from './AdminOrdersTab';
 import AdminOperationsTab from './AdminOperationsTab';
+import AdminInsightsTab from './AdminInsightsTab';
 import '../styles/adminPanel.css';
 
 const ADMIN_TABS = [
@@ -55,7 +56,7 @@ const ADMIN_TABS = [
   { id: 'specials', label: "Table Specials & Daily Menu", Icon: Sparkles },
   { id: 'orders', label: 'Orders & Delivery', Icon: ShoppingBag },
   { id: 'areas', label: 'Zones, Slots & Plans', Icon: Truck },
-  { id: 'reports', label: 'Customers, Reports & Expenses (Next)', Icon: TrendingUp, upcoming: true },
+  { id: 'reports', label: 'Customers, Reports & Expenses', Icon: TrendingUp },
 ];
 
 const MAX_TABLE_BOWLS = 6;
@@ -1140,15 +1141,7 @@ export default function AdminPanel({ token, user, onClose, onMenuMutated }) {
           ) : activeTab === 'areas' ? (
             <AdminOperationsTab token={token} onScheduleMutated={onMenuMutated} />
           ) : (
-            <div className="admin-upcoming-card">
-              <h3 className="font-display text-xl font-semibold text-espresso-900">
-                Ready for Next Admin Step
-              </h3>
-              <p className="text-xs text-espresso-700 max-w-md mx-auto">
-                Task 1 (Kitchen Overview, Food Catalog &amp; Table Specials) is live. Say next when
-                you&apos;re ready to build this tab!
-              </p>
-            </div>
+            <AdminInsightsTab token={token} />
           )}
         </div>
       </main>
