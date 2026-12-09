@@ -6,7 +6,8 @@
  */
 
 import { useState } from 'react';
-import { Minus, Plus, Search, ShoppingBag } from 'lucide-react';
+import { Loader2, Minus, Plus, Search, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import DishDescription from './DishDescription';
 import '../styles/fullMenuSection.css';
 
 const CATEGORIES = [
@@ -22,6 +23,7 @@ export default function FullMenuSection({
   allItems,
   remainingItems,
   specialIds,
+  dataSource = 'api',
   cart,
   onAddToCart,
   onUpdateQty,
@@ -31,8 +33,7 @@ export default function FullMenuSection({
   const [vegOnly, setVegOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  if (allItems.length === 0) return null;
-
+  const hasItems = allItems.length > 0;
   const scope = remainingItems.length > 0 ? scopeChoice : 'all';
   const baseList =
     scope === 'more' && remainingItems.length > 0 ? remainingItems : allItems;
@@ -87,8 +88,30 @@ export default function FullMenuSection({
           )}
         </div>
 
-        {/* Category + Veg + Search Filter Bar */}
-        <div className="fullmenu-toolbar">
+        {!hasItems ? (
+          <div className="fullmenu-empty-card">
+            <div className="fullmenu-empty-icon">
+              {dataSource === 'loading' ? (
+                <Loader2 className="w-6 h-6 animate-spin" />
+              ) : (
+                <UtensilsCrossed className="w-6 h-6" />
+              )}
+            </div>
+            <h3 className="fullmenu-empty-title">
+              {dataSource === 'loading'
+                ? 'Loading kitchen menu...'
+                : 'No items available in menu'}
+            </h3>
+            <p className="fullmenu-empty-text">
+              {dataSource === 'loading'
+                ? 'Fetching freshly prepared homestyle dishes from our kitchen.'
+                : 'No dishes have been published to the menu yet. Please check back shortly or explore our meal plans below.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Category + Veg + Search Filter Bar */}
+            <div className="fullmenu-toolbar">
           <div className="fullmenu-cat-row">
             {CATEGORIES.map((cat) => (
               <button
@@ -184,9 +207,7 @@ export default function FullMenuSection({
                       <h3 className="font-display text-lg font-semibold text-espresso-900 leading-snug">
                         {dish.name}
                       </h3>
-                      <p className="text-xs text-espresso-700 leading-relaxed mt-1 line-clamp-2">
-                        {dish.description}
-                      </p>
+                      <DishDescription text={dish.description} compact />
                     </div>
                   </div>
 
@@ -239,6 +260,8 @@ export default function FullMenuSection({
               );
             })}
           </div>
+        )}
+          </>
         )}
       </div>
     </section>

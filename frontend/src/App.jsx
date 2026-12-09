@@ -257,6 +257,7 @@ export default function App() {
           allItems={menuItems}
           remainingItems={remainingMenuItems}
           specialIds={specialAvailIds}
+          dataSource={menuSource}
           cart={cart}
           onAddToCart={handleAddToCart}
           onUpdateQty={handleUpdateQty}

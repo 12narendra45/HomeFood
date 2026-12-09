@@ -710,18 +710,25 @@ export default function AdminPanel({ token, user, onClose, onMenuMutated }) {
                   </div>
 
                   <div className="admin-field">
-                    <label htmlFor="dish-desc" className="admin-label">
-                      Description / Included Items
-                    </label>
-                    <input
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="dish-desc" className="admin-label">
+                        Description / Included Items &amp; Quantities
+                      </label>
+                      <span className="text-[10px] font-semibold text-espresso-700/70">
+                        Press Enter for each new item
+                      </span>
+                    </div>
+                    <textarea
                       id="dish-desc"
-                      type="text"
+                      rows={4}
                       value={dishForm.description}
                       onChange={(e) =>
                         setDishForm((f) => ({ ...f, description: e.target.value }))
                       }
-                      placeholder="Steamed rice with stuffed brinjal curry, rasam & papad"
-                      className="admin-input"
+                      placeholder={
+                        'White Rice - 450g\nAndhra Pappu - 150ml\nDrumstick Sambar - 150ml\nGhee & Crispy Appadam'
+                      }
+                      className="admin-textarea"
                     />
                   </div>
 

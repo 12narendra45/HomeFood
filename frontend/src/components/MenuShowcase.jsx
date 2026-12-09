@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { drawImageCover, useFramePreloader } from '../hooks/useFramePreloader';
 import SteamEffect from './SteamEffect';
+import DishDescription from './DishDescription';
 import '../styles/menuShowcase.css';
 
 const MENU_TRANSITION_FRAMES = 94;
@@ -298,9 +299,7 @@ export default function MenuShowcase({
                     <h3 className="font-display text-2xl sm:text-3xl font-semibold text-espresso-900 leading-tight mb-2">
                       {activeDish.name}
                     </h3>
-                    <p className="text-sm sm:text-base text-espresso-700 leading-relaxed">
-                      {activeDish.description}
-                    </p>
+                    <DishDescription text={activeDish.description} />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-cream-100 border border-cream-200/80">

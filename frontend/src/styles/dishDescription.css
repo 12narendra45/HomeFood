@@ -1,0 +1,30 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   dishDescription.css — Line-by-line Included Items / Quantity Display
+   ========================================================================== */
+
+.dish-desc-single {
+  @apply text-sm sm:text-base text-espresso-700 leading-relaxed;
+}
+
+.dish-desc-single-compact {
+  @apply text-xs text-espresso-700 leading-relaxed mt-1;
+}
+
+.dish-desc-list {
+  @apply mt-2 space-y-1.5 text-sm sm:text-base text-espresso-700 leading-snug;
+}
+
+.dish-desc-list-compact {
+  @apply mt-1.5 space-y-1 text-xs text-espresso-700 leading-snug;
+}
+
+.dish-desc-item {
+  @apply flex items-start gap-2;
+}
+
+.dish-desc-dot {
+  @apply w-1.5 h-1.5 rounded-full bg-terracotta-500 shrink-0 mt-1.5;
+}
+

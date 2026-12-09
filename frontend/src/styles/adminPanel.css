@@ -111,6 +111,10 @@
   @apply w-full px-3.5 py-2.5 rounded-2xl bg-white border border-cream-200 text-sm text-espresso-900 placeholder:text-espresso-700/45 focus:outline-none focus:border-terracotta-500 transition-colors;
 }
 
+.admin-textarea {
+  @apply w-full px-3.5 py-2.5 rounded-2xl bg-white border border-cream-200 text-sm text-espresso-900 placeholder:text-espresso-700/45 leading-relaxed resize-y min-h-[104px] focus:outline-none focus:border-terracotta-500 transition-colors;
+}
+
 .admin-select {
   @apply w-full px-3.5 py-2.5 rounded-2xl bg-white border border-cream-200 text-sm font-medium text-espresso-900 focus:outline-none focus:border-terracotta-500 transition-colors;
 }
