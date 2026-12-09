@@ -80,7 +80,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [menuRefreshKey]);
 
   useEffect(() => {
     if (!token) return undefined;

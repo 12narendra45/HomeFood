@@ -1,0 +1,54 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   adminOperationsTab.css — Delivery Zones, Slots & Subscriptions Admin
+   ========================================================================== */
+
+.ops-subtabs {
+  @apply flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-3xl bg-cream-50 border border-cream-200 shadow-xs;
+}
+
+.ops-pill-group {
+  @apply flex flex-wrap items-center gap-1.5;
+}
+
+.ops-pill-btn {
+  @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer text-espresso-700 bg-white border border-cream-200 hover:border-terracotta-500/50;
+}
+
+.ops-pill-btn[data-active="true"] {
+  @apply bg-espresso-900 text-cream-50 border-espresso-900 shadow-xs;
+}
+
+.ops-sub-card {
+  @apply p-4 rounded-2xl bg-white border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3;
+}
+
+.ops-badge-free {
+  @apply px-2.5 py-0.5 rounded-full bg-sage-600/12 text-sage-600 text-[11px] font-bold;
+}
+
+.ops-badge-fee {
+  @apply px-2.5 py-0.5 rounded-full bg-cream-200 text-espresso-900 text-[11px] font-bold;
+}
+
+.ops-sub-status {
+  @apply px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider;
+}
+
+.ops-sub-status[data-status="active"] {
+  @apply bg-sage-600/15 text-sage-600;
+}
+
+.ops-sub-status[data-status="paused"] {
+  @apply bg-amber-100 text-amber-800;
+}
+
+.ops-sub-status[data-status="completed"] {
+  @apply bg-sky-100 text-sky-800;
+}
+
+.ops-sub-status[data-status="cancelled"] {
+  @apply bg-red-100 text-red-700;
+}
+

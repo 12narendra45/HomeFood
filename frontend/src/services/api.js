@@ -404,3 +404,86 @@ export function assignAdminDelivery(token, { orderId, deliveryStaffId, notes }) 
     body: { orderId, deliveryStaffId, notes },
   });
 }
+
+/* ============================================================================
+   Admin Task 3: Service Areas, Delivery Slots & Subscriptions
+   ============================================================================ */
+
+export function createAdminServiceArea(token, payload) {
+  return apiRequest('/admin/service-areas', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAdminServiceArea(token, id, updates) {
+  return apiRequest(`/admin/service-areas/${id}`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function deleteAdminServiceArea(token, id) {
+  return apiRequest(`/admin/service-areas/${id}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function createAdminDeliverySlot(token, payload) {
+  return apiRequest('/admin/delivery-slots', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAdminDeliverySlot(token, id, updates) {
+  return apiRequest(`/admin/delivery-slots/${id}`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function deleteAdminDeliverySlot(token, id) {
+  return apiRequest(`/admin/delivery-slots/${id}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function fetchSubscriptionPlans() {
+  return apiRequest('/subscription-plans');
+}
+
+export function createAdminSubscriptionPlan(token, payload) {
+  return apiRequest('/admin/subscription-plans', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAdminSubscriptionPlan(token, id, updates) {
+  return apiRequest(`/admin/subscription-plans/${id}`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function fetchAdminSubscriptions(token, status) {
+  const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+  return apiRequest(`/admin/subscriptions${query}`, { token });
+}
+
+export function updateAdminSubscriptionStatus(token, id, updates) {
+  return apiRequest(`/admin/subscriptions/${id}/status`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
