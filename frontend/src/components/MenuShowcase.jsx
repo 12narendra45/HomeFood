@@ -1,15 +1,17 @@
 /**
  * src/components/MenuShowcase.jsx
  * ----------------------------------------------------
- * Unified Single-Section Menu Experience (#menu):
+ * Unified Single-Section Menu Specials Experience (#menu):
  * 1. Scroll 0% -> 72%: 94-frame canvas plays the 6 brass bowls descending
  *    and landing onto the round wooden dining table.
  * 2. Scroll 72% -> 100%: Crossfades inside the SAME viewport into the
- *    Interactive 3D Round Table (left) + Food Details & Cart (right).
+ *    Single Interactive 3D Round Table (max 6 Specials on left) + Details (right).
+ * Remaining catalog items appear cleanly in FullMenuSection (#full-menu) below.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -19,52 +21,33 @@ import {
   ShoppingBag,
   Snowflake,
 } from 'lucide-react';
-import { fetchTodayMenu } from '../services/api';
 import { drawImageCover, useFramePreloader } from '../hooks/useFramePreloader';
 import SteamEffect from './SteamEffect';
 import '../styles/menuShowcase.css';
 
-const CATEGORIES = [
-  { id: 'all', label: 'All Meals' },
-  { id: 'breakfast', label: 'Breakfast' },
-  { id: 'lunch', label: 'Lunch' },
-  { id: 'dinner', label: 'Dinner' },
-  { id: 'special', label: 'Specials' },
-];
-
 const MENU_TRANSITION_FRAMES = 94;
 const MAX_TABLE_BOWLS = 6;
 
-export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
+export default function MenuShowcase({
+  tableItems,
+  remainingCount = 0,
+  dataSource = 'loading',
+  cart,
+  onAddToCart,
+  onUpdateQty,
+}) {
   const trackRef = useRef(null);
   const canvasRef = useRef(null);
   const targetFrameRef = useRef(0);
   const currentFrameRef = useRef(0);
 
   const [isInteractive, setIsInteractive] = useState(false);
-  const [menuItems, setMenuItems] = useState([]);
-  const [dataSource, setDataSource] = useState('loading');
-  const [selectedCategory, setSelectedCategory] = useState('all');
   const [rotationStep, setRotationStep] = useState(0);
 
   const { imagesRef, firstFrameReady } = useFramePreloader(
     MENU_TRANSITION_FRAMES,
     '/menu-frames'
   );
-
-  // Fetch live menu from Express backend (with clean fallback)
-  useEffect(() => {
-    let mounted = true;
-    fetchTodayMenu().then(({ items, source }) => {
-      if (mounted) {
-        setMenuItems(items);
-        setDataSource(source);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const getNearestLoadedFrame = useCallback(
     (index) => {
@@ -99,29 +82,19 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
 
       const rect = track.getBoundingClientRect();
       const scrollableDistance = track.offsetHeight - window.innerHeight;
-      if (scrollableDistance <= 0) {
-        setIsInteractive(true);
-        return;
-      }
+      if (scrollableDistance <= 0) return;
 
-      const rawProgress = Math.min(Math.max(-rect.top / scrollableDistance, 0), 1);
+      const progress = Math.min(Math.max(-rect.top / scrollableDistance, 0), 1);
 
-      // Map 0.0 -> 0.66 scroll range onto frames 1 -> 94 (centered table landing)
-      const landingProgress = Math.min(rawProgress / 0.66, 1);
-      targetFrameRef.current = landingProgress * (MENU_TRANSITION_FRAMES - 1);
-
-      // Hysteresis prevents jitter: table slides left & details enter right once landed
-      setIsInteractive((prev) => {
-        if (!prev && rawProgress >= 0.66) return true;
-        if (prev && rawProgress < 0.58) return false;
-        return prev;
-      });
+      const frameProgress = Math.min(progress / 0.72, 1);
+      targetFrameRef.current = frameProgress * (MENU_TRANSITION_FRAMES - 1);
+      setIsInteractive(progress >= 0.7);
     };
 
     const renderLoop = () => {
       const diff = targetFrameRef.current - currentFrameRef.current;
       if (Math.abs(diff) > 0.05) {
-        currentFrameRef.current += diff * 0.2;
+        currentFrameRef.current += diff * 0.22;
       } else {
         currentFrameRef.current = targetFrameRef.current;
       }
@@ -161,20 +134,11 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
     };
   }, [getNearestLoadedFrame]);
 
-  const filteredItems =
-    selectedCategory === 'all'
-      ? menuItems
-      : menuItems.filter((item) => item.category === selectedCategory);
-
-  const count = filteredItems.length;
+  // Strictly show up to 6 Special bowls on the single 3D oak table (no Table 2!)
+  const bowlsOnTable = tableItems.slice(0, MAX_TABLE_BOWLS);
+  const count = bowlsOnTable.length;
   const activeIndex = count > 0 ? ((rotationStep % count) + count) % count : 0;
-  const activeDish = filteredItems[activeIndex] || null;
-
-  const tablePage = Math.floor(activeIndex / MAX_TABLE_BOWLS);
-  const pageStart = tablePage * MAX_TABLE_BOWLS;
-  const tableItems = filteredItems.slice(pageStart, pageStart + MAX_TABLE_BOWLS);
-  const tableCount = tableItems.length;
-  const tableActiveIndex = activeIndex - pageStart;
+  const activeDish = bowlsOnTable[activeIndex] || null;
 
   const rotateToIndex = (targetIdx) => {
     if (count <= 1) return;
@@ -182,11 +146,6 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
     if (delta > count / 2) delta -= count;
     if (delta < -count / 2) delta += count;
     setRotationStep((prev) => prev + delta);
-  };
-
-  const handleCategoryChange = (catId) => {
-    setSelectedCategory(catId);
-    setRotationStep(0);
   };
 
   const cartItem = activeDish
@@ -206,41 +165,36 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
           <div className="menu-landing-top-blend" />
         </div>
 
-        {/* LAYER 2: Interactive Round Table (Left) + Food Details (Right) */}
+        {/* LAYER 2: Interactive 3D Oak Table (Left) + Special Dish Details (Right) */}
         <div data-interactive={isInteractive} className="menu-interactive-layer">
           <div className="max-w-7xl mx-auto">
-            {/* Section Header + Category Pills */}
+            {/* Section Header */}
             <div className="menu-header-reveal">
               <div>
                 <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-terracotta-600 mb-1.5">
-                  <span>Today&apos;s Fresh Kitchen Table</span>
+                  <span>Today&apos;s Kitchen Specials</span>
                   {dataSource === 'live' && (
                     <span className="px-2 py-0.5 rounded-full bg-sage-600/10 text-sage-600">
-                      Live API
+                      Live
                     </span>
                   )}
                 </div>
                 <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-espresso-900 tracking-tight">
-                  Pick a Bowl from the Table
+                  Pick Today&apos;s Special Bowl
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleCategoryChange(cat.id)}
-                    data-selected={selectedCategory === cat.id}
-                    className="menu-cat-btn"
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
+              {remainingCount > 0 && (
+                <a href="#full-menu" className="menu-cat-btn" data-selected="true">
+                  <span className="inline-flex items-center gap-1.5">
+                    Explore {remainingCount} More Dishes
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </span>
+                </a>
+              )}
             </div>
 
-            {/* Split Layout: LEFT = Interactive 3D Round Table | RIGHT = Details */}
+            {/* Split Layout: LEFT = Single 3D Round Table | RIGHT = Details */}
             {activeDish ? (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 {/* LEFT SIDE: Interactive 3D Round Table Carousel */}
@@ -252,18 +206,17 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                       className="round-table-photo"
                     />
 
-                    {tableItems.map((item, idx) => {
-                      const globalIdx = pageStart + idx;
-                      const isActive = idx === tableActiveIndex;
-                      const slotIdx = ((idx - tableActiveIndex) + tableCount) % tableCount;
+                    {bowlsOnTable.map((item, idx) => {
+                      const isActive = idx === activeIndex;
+                      const slotIdx = ((idx - activeIndex) + count) % count;
 
                       return (
                         <button
                           key={item.menuAvailabilityId}
                           type="button"
-                          onClick={() => rotateToIndex(globalIdx)}
+                          onClick={() => rotateToIndex(idx)}
                           data-active={isActive}
-                          data-count={tableCount}
+                          data-count={count}
                           data-slot={slotIdx}
                           aria-label={`Select ${item.name}`}
                           className="round-table-bowl"
@@ -292,7 +245,7 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                     </button>
 
                     <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-cream-200/65 text-xs font-semibold text-espresso-700">
-                      {activeIndex + 1} / {count}
+                      {activeIndex + 1} / {count} Specials
                     </span>
 
                     <button
@@ -306,7 +259,7 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                   </div>
                 </div>
 
-                {/* RIGHT SIDE: Food Details, Price & Quick Item Selector */}
+                {/* RIGHT SIDE: Food Details, Price & Table Specials Switcher */}
                 <div className="menu-details-col">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -366,7 +319,7 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                       </div>
                       <div className="inline-flex items-center gap-1.5 text-xs text-espresso-700">
                         <Clock className="w-3.5 h-3.5 text-terracotta-500" />
-                        Pre-order 60–90 mins before slot
+                        Order ahead for fresh home cooking
                       </div>
                     </div>
                   </div>
@@ -410,12 +363,12 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                     )}
                   </div>
 
-                  <div className="pt-4 border-t border-cream-200">
-                    <p className="text-xs font-bold uppercase tracking-wider text-espresso-700/80 mb-2.5">
-                      All Bowls on the Table ({activeIndex + 1} of {count})
+                  <div className="pt-4 border-t border-cream-200 space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-espresso-700/80">
+                      On Today&apos;s Table ({count})
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {filteredItems.map((item, idx) => (
+                      {bowlsOnTable.map((item, idx) => (
                         <button
                           key={item.menuAvailabilityId}
                           type="button"
@@ -423,33 +376,33 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                           data-selected={idx === activeIndex}
                           className="menu-quick-btn"
                         >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <img
-                                src={item.imageUrl}
-                                alt={item.name}
-                                className="w-9 h-9 rounded-full object-cover shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-espresso-900 truncate">
-                                  {item.name}
-                                </p>
-                                <p className="text-[11px] text-espresso-700 capitalize">
-                                  {item.category} • {item.isVeg ? 'Veg' : 'Non-Veg'}
-                                </p>
-                              </div>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <img
+                              src={item.imageUrl}
+                              alt={item.name}
+                              className="w-9 h-9 rounded-full object-cover shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-espresso-900 truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-[11px] text-espresso-700 capitalize">
+                                {item.category} • {item.isVeg ? 'Veg' : 'Non-Veg'}
+                              </p>
                             </div>
-                            <span className="text-xs font-bold text-terracotta-600 shrink-0 pr-1">
-                              ₹{item.price}
-                            </span>
-                          </button>
+                          </div>
+                          <span className="text-xs font-bold text-terracotta-600 shrink-0 pr-1">
+                            ₹{item.price}
+                          </span>
+                        </button>
                       ))}
                     </div>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="py-16 text-center text-espresso-700">
-                No bowls found in this category right now.
+              <div className="py-16 text-center space-y-3 text-espresso-700">
+                <p>Today&apos;s kitchen specials are being updated—check back shortly.</p>
               </div>
             )}
           </div>

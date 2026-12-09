@@ -1,0 +1,122 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   fullMenuSection.css — Complete Daily Homestyle Menu Grid (#full-menu)
+   ========================================================================== */
+
+.fullmenu-section {
+  @apply py-20 px-5 sm:px-10 bg-cream-50 border-t border-cream-200;
+}
+
+.fullmenu-container {
+  @apply max-w-7xl mx-auto space-y-8;
+}
+
+.fullmenu-header {
+  @apply flex flex-col lg:flex-row lg:items-end justify-between gap-4;
+}
+
+.fullmenu-eyebrow {
+  @apply text-xs font-bold uppercase tracking-widest text-terracotta-600 mb-1.5;
+}
+
+.fullmenu-title {
+  @apply font-display text-3xl sm:text-4xl font-semibold text-espresso-900 tracking-tight;
+}
+
+.fullmenu-sub {
+  @apply text-sm text-espresso-700 mt-1;
+}
+
+.fullmenu-toolbar {
+  @apply flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-3xl bg-cream-100 border border-cream-200;
+}
+
+.fullmenu-cat-row {
+  @apply flex flex-wrap items-center gap-1.5;
+}
+
+.fullmenu-cat-btn {
+  @apply px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer;
+}
+
+.fullmenu-cat-btn[data-active="true"] {
+  @apply bg-espresso-900 text-cream-50 shadow-xs;
+}
+
+.fullmenu-cat-btn[data-active="false"] {
+  @apply bg-white text-espresso-700 hover:bg-cream-200/70;
+}
+
+.fullmenu-controls {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.fullmenu-veg-btn {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-white text-xs font-bold text-espresso-700 transition-colors cursor-pointer;
+}
+
+.fullmenu-veg-btn[data-active="true"] {
+  @apply border-sage-600 bg-sage-600/12 text-sage-600;
+}
+
+.fullmenu-search-wrap {
+  @apply flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-cream-200 bg-white focus-within:border-terracotta-500 transition-colors;
+}
+
+.fullmenu-search-input {
+  @apply w-40 sm:w-52 bg-transparent text-xs font-medium text-espresso-900 placeholder:text-espresso-700/45 focus:outline-none;
+}
+
+.fullmenu-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5;
+}
+
+.fullmenu-card {
+  @apply p-5 rounded-3xl bg-cream-100/70 border border-cream-200 hover:border-terracotta-500/40 shadow-xs flex flex-col justify-between gap-4 transition-all;
+}
+
+.fullmenu-card-top {
+  @apply flex items-start gap-4;
+}
+
+.fullmenu-dish-img {
+  @apply w-24 h-24 rounded-2xl object-contain bg-white border border-cream-200 p-1.5 shrink-0;
+}
+
+.fullmenu-badges {
+  @apply flex flex-wrap items-center gap-1.5 mb-1.5;
+}
+
+.fullmenu-veg-badge {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border;
+}
+
+.fullmenu-veg-badge[data-veg="true"] {
+  @apply border-sage-600/30 bg-sage-600/10 text-sage-600;
+}
+
+.fullmenu-veg-badge[data-veg="false"] {
+  @apply border-red-600/30 bg-red-600/10 text-red-700;
+}
+
+.fullmenu-special-tag {
+  @apply px-2 py-0.5 rounded-full bg-terracotta-500/12 text-terracotta-600 text-[10px] font-bold;
+}
+
+.fullmenu-card-footer {
+  @apply pt-3 border-t border-cream-200 flex items-center justify-between gap-3;
+}
+
+.fullmenu-add-btn {
+  @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer;
+}
+
+.fullmenu-qty-pill {
+  @apply inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-espresso-900 text-cream-50 text-xs font-bold;
+}
+
+.fullmenu-qty-btn {
+  @apply w-5 h-5 rounded-full bg-white/15 hover:bg-terracotta-500 flex items-center justify-center transition-colors cursor-pointer;
+}
+

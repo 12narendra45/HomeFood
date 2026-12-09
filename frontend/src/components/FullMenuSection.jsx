@@ -1,0 +1,246 @@
+/**
+ * src/components/FullMenuSection.jsx
+ * ----------------------------------------------------
+ * Dedicated Complete Menu Section (#full-menu) displayed cleanly
+ * below the 6-bowl 3D Oak Table Specials section (#menu).
+ */
+
+import { useState } from 'react';
+import { Minus, Plus, Search, ShoppingBag } from 'lucide-react';
+import '../styles/fullMenuSection.css';
+
+const CATEGORIES = [
+  { id: 'all', label: 'All' },
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch', label: 'Lunch' },
+  { id: 'dinner', label: 'Dinner' },
+  { id: 'special', label: 'Specials' },
+  { id: 'snack', label: 'Snacks' },
+];
+
+export default function FullMenuSection({
+  allItems,
+  remainingItems,
+  specialIds,
+  cart,
+  onAddToCart,
+  onUpdateQty,
+}) {
+  const [scopeChoice, setScopeChoice] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [vegOnly, setVegOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  if (allItems.length === 0) return null;
+
+  const scope = remainingItems.length > 0 ? scopeChoice : 'all';
+  const baseList =
+    scope === 'more' && remainingItems.length > 0 ? remainingItems : allItems;
+
+  const visibleItems = baseList.filter((item) => {
+    if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
+    if (vegOnly && !item.isVeg) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const hay = `${item.name || ''} ${item.description || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  return (
+    <section id="full-menu" className="fullmenu-section">
+      <div className="fullmenu-container">
+        <div className="fullmenu-header">
+          <div>
+            <p className="fullmenu-eyebrow">Fresh Kitchen Menu</p>
+            <h2 className="fullmenu-title">
+              {scope === 'more' && remainingItems.length > 0
+                ? 'More Homestyle Dishes'
+                : 'Complete Kitchen Menu'}
+            </h2>
+            <p className="fullmenu-sub">
+              Pre-order everyday Andhra meals, tiffins, curries &amp; combos cooked fresh after
+              confirmation.
+            </p>
+          </div>
+
+          {remainingItems.length > 0 && (
+            <div className="fullmenu-cat-row">
+              <button
+                type="button"
+                data-active={scope === 'all'}
+                onClick={() => setScopeChoice('all')}
+                className="fullmenu-cat-btn"
+              >
+                All Menu ({allItems.length})
+              </button>
+              <button
+                type="button"
+                data-active={scope === 'more'}
+                onClick={() => setScopeChoice('more')}
+                className="fullmenu-cat-btn"
+              >
+                More Dishes ({remainingItems.length})
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Category + Veg + Search Filter Bar */}
+        <div className="fullmenu-toolbar">
+          <div className="fullmenu-cat-row">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                data-active={selectedCategory === cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className="fullmenu-cat-btn"
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="fullmenu-controls">
+            <button
+              type="button"
+              data-active={vegOnly}
+              onClick={() => setVegOnly((v) => !v)}
+              className="fullmenu-veg-btn"
+            >
+              <span className="w-2 h-2 rounded-full bg-sage-600" />
+              Pure Veg
+            </button>
+
+            <div className="fullmenu-search-wrap">
+              <Search className="w-3.5 h-3.5 text-espresso-700/60 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search dishes..."
+                className="fullmenu-search-input"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Dishes Card Grid */}
+        {visibleItems.length === 0 ? (
+          <div className="py-12 text-center text-sm text-espresso-700 space-y-2">
+            <p>No dishes match these filters right now.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory('all');
+                setVegOnly(false);
+                setSearchQuery('');
+              }}
+              className="fullmenu-cat-btn"
+              data-active="true"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="fullmenu-grid">
+            {visibleItems.map((dish) => {
+              const cartItem = cart.find(
+                (c) => c.menuAvailabilityId === dish.menuAvailabilityId
+              );
+              const isTableSpecial = specialIds.has(dish.menuAvailabilityId);
+
+              return (
+                <article key={dish.menuAvailabilityId} className="fullmenu-card">
+                  <div className="fullmenu-card-top">
+                    <img
+                      src={dish.imageUrl}
+                      alt={dish.name}
+                      className="fullmenu-dish-img"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="fullmenu-badges">
+                        <span
+                          data-veg={dish.isVeg}
+                          className="fullmenu-veg-badge"
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              dish.isVeg ? 'bg-sage-600' : 'bg-red-600'
+                            }`}
+                          />
+                          {dish.isVeg ? 'Veg' : 'Non-Veg'}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-espresso-700">
+                          {dish.category}
+                        </span>
+                        {isTableSpecial && (
+                          <span className="fullmenu-special-tag">Table Special</span>
+                        )}
+                      </div>
+
+                      <h3 className="font-display text-lg font-semibold text-espresso-900 leading-snug">
+                        {dish.name}
+                      </h3>
+                      <p className="text-xs text-espresso-700 leading-relaxed mt-1 line-clamp-2">
+                        {dish.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="fullmenu-card-footer">
+                    <div>
+                      <span className="font-display text-2xl font-bold text-espresso-900">
+                        ₹{dish.price}
+                      </span>
+                      <span className="text-[11px] font-semibold text-sage-600 block">
+                        {dish.availableQuantity} left • {dish.portionSize}
+                      </span>
+                    </div>
+
+                    {cartItem ? (
+                      <div className="fullmenu-qty-pill">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateQty(dish.menuAvailabilityId, cartItem.quantity - 1)
+                          }
+                          aria-label={`Decrease ${dish.name}`}
+                          className="fullmenu-qty-btn"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span>{cartItem.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateQty(dish.menuAvailabilityId, cartItem.quantity + 1)
+                          }
+                          aria-label={`Increase ${dish.name}`}
+                          className="fullmenu-qty-btn"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onAddToCart(dish)}
+                        className="fullmenu-add-btn"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        Add
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -43,6 +43,8 @@ export default function ProfileModal({
   user,
   onClose,
   onUpdateUser,
+  onAddressesChanged,
+  onCheckCoverage,
   onLogout,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -71,7 +73,9 @@ export default function ProfileModal({
           setEmail(profileRes.profile.email || '');
           onUpdateUser(profileRes.profile);
         }
-        setAddresses(addrRes.addresses || []);
+        const nextAddresses = addrRes.addresses || [];
+        setAddresses(nextAddresses);
+        onAddressesChanged?.(nextAddresses);
       })
       .catch((err) => {
         if (mounted) setErrorMsg(err.message);
@@ -83,7 +87,7 @@ export default function ProfileModal({
     return () => {
       mounted = false;
     };
-  }, [token, onUpdateUser]);
+  }, [token, onUpdateUser, onAddressesChanged]);
 
   if (!user) return null;
 
@@ -168,7 +172,9 @@ export default function ProfileModal({
       }
 
       const fresh = await fetchAddresses(token);
-      setAddresses(fresh.addresses || []);
+      const nextAddresses = fresh.addresses || [];
+      setAddresses(nextAddresses);
+      onAddressesChanged?.(nextAddresses);
       setShowAddrForm(false);
       setEditingId(null);
     } catch (err) {
@@ -188,7 +194,9 @@ export default function ProfileModal({
       }
       await updateAddress(token, addr.id, { is_default: true });
       const fresh = await fetchAddresses(token);
-      setAddresses(fresh.addresses || []);
+      const nextAddresses = fresh.addresses || [];
+      setAddresses(nextAddresses);
+      onAddressesChanged?.(nextAddresses);
     } catch (err) {
       setErrorMsg(err.message);
     }
@@ -198,7 +206,11 @@ export default function ProfileModal({
     setErrorMsg('');
     try {
       await deleteAddress(token, addressId);
-      setAddresses((prev) => prev.filter((a) => a.id !== addressId));
+      setAddresses((prev) => {
+        const nextAddresses = prev.filter((a) => a.id !== addressId);
+        onAddressesChanged?.(nextAddresses);
+        return nextAddresses;
+      });
     } catch (err) {
       setErrorMsg(err.message);
     }
@@ -332,9 +344,20 @@ export default function ProfileModal({
           ) : (
             <div className="space-y-4">
               <div className="address-toolbar">
-                <p className="text-xs text-espresso-700 font-medium">
-                  Save your PG, Hostel, or Office drop spot for quick slot checkout.
-                </p>
+                <div>
+                  <p className="text-xs text-espresso-700 font-medium">
+                    Save your PG, Hostel, or Office drop spot for quick slot checkout.
+                  </p>
+                  {onCheckCoverage && (
+                    <button
+                      type="button"
+                      onClick={onCheckCoverage}
+                      className="text-[11px] font-bold text-terracotta-600 hover:text-terracotta-500 mt-0.5 cursor-pointer"
+                    >
+                      Check deliverable pincodes
+                    </button>
+                  )}
+                </div>
                 {!showAddrForm && (
                   <button
                     type="button"

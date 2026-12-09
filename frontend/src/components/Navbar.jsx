@@ -9,6 +9,7 @@ import {
   ChevronDown,
   LogOut,
   MapPin,
+  Shield,
   ShoppingBag,
   User,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function Navbar({
   user,
   onOpenAuth,
   onOpenProfile,
+  onOpenAdmin,
   onLogout,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,8 +63,8 @@ export default function Navbar({
           <a href="#story" className="hf-nav-link">
             Our Kitchen
           </a>
-          <a href="#menu" className="hf-nav-link">
-            Today&apos;s Menu
+          <a href="#full-menu" className="hf-nav-link">
+            Menu
           </a>
           <span className="hf-status-pill">
             <span className="hf-status-dot" />
@@ -70,8 +72,14 @@ export default function Navbar({
           </span>
         </nav>
 
-        {/* Right Actions: Account + Cart Pill */}
+        {/* Right Actions: Admin + Account + Cart Pill */}
         <div className="hf-header-actions">
+          {user?.role === 'admin' && (
+            <button type="button" onClick={onOpenAdmin} className="hf-admin-btn">
+              <Shield className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Admin Studio</span>
+            </button>
+          )}
           {user ? (
             <div className="hf-account-wrap" ref={menuRef}>
               <button
@@ -120,6 +128,21 @@ export default function Navbar({
                     <MapPin className="w-3.5 h-3.5 text-terracotta-500" />
                     Saved PG / Addresses
                   </button>
+
+                  {user.role === 'admin' && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenAdmin();
+                      }}
+                      className="hf-account-item"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-terracotta-500" />
+                      Admin Studio
+                    </button>
+                  )}
 
                   <button
                     type="button"

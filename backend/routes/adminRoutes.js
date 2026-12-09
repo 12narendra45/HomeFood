@@ -42,6 +42,7 @@ const {
   getAllMenuItemsAdmin,
   updateMenuItem,
   deleteMenuItem,
+  uploadMenuImage,
   addDailyAvailability,
   updateDailyAvailability,
   removeDailyAvailability,
@@ -95,6 +96,7 @@ router.patch('/delivery-slots/:id', updateDeliverySlot);
 router.delete('/delivery-slots/:id', deleteDeliverySlot);
 
 // 3. Menu & Daily Availability
+router.post('/menu/upload-image', uploadMenuImage);
 router.post('/menu', createMenuItem);
 router.get('/menu', getAllMenuItemsAdmin);
 router.patch('/menu/:id', updateMenuItem);

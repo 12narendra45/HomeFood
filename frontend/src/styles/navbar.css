@@ -65,6 +65,10 @@
   @apply inline-flex items-center gap-2 px-4 py-2 rounded-full border border-cream-200 bg-white/85 hover:border-terracotta-500 hover:text-terracotta-600 text-espresso-900 text-sm font-semibold transition-colors cursor-pointer;
 }
 
+.hf-admin-btn {
+  @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-terracotta-500/12 hover:bg-terracotta-500 text-terracotta-600 hover:text-white border border-terracotta-500/25 text-xs font-bold transition-colors cursor-pointer;
+}
+
 .hf-account-wrap {
   @apply relative;
 }

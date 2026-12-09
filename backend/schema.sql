@@ -333,3 +333,31 @@ INSERT INTO business_settings (setting_key, setting_value, description) VALUES
 ('max_delivery_radius_km', '4', 'Service radius from home kitchen in Vijayawada'),
 ('contact_phone', '9999999999', 'Customer support WhatsApp & phone number'),
 ('fssai_reg_number', 'PENDING_REGISTRATION', 'FSSAI License/Registration number displayed on receipts');
+
+-- ============================================================================
+-- 20. SUPABASE STORAGE BUCKET FOR DISH IMAGES (Run once if uploading with anon key)
+-- ============================================================================
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('menu-images', 'menu-images', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Public read menu-images'
+    ) THEN
+        CREATE POLICY "Public read menu-images"
+        ON storage.objects FOR SELECT
+        USING (bucket_id = 'menu-images');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Upload menu-images'
+    ) THEN
+        CREATE POLICY "Upload menu-images"
+        ON storage.objects FOR INSERT
+        WITH CHECK (bucket_id = 'menu-images');
+    END IF;
+END $$;

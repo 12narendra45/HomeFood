@@ -1,0 +1,525 @@
+/**
+ * src/components/AdminOrdersTab.jsx
+ * ----------------------------------------------------
+ * Admin Task 2: Orders Queue, Status Updates, Refunds & Driver Assignments
+ * Wired to /admin/orders/*, /admin/payments/:id/refund, and /admin/delivery/assignments.
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Loader2,
+  MapPin,
+  RefreshCw,
+  RotateCcw,
+  Truck,
+  XCircle,
+} from 'lucide-react';
+import {
+  assignAdminDelivery,
+  cancelAdminOrder,
+  fetchAdminAssignments,
+  fetchAdminOrders,
+  fetchAdminTodayOrders,
+  fetchDeliveryDrivers,
+  refundAdminPayment,
+  updateAdminOrderStatus,
+} from '../services/api';
+import '../styles/adminOrdersTab.css';
+
+const STATUS_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'confirmed', label: 'Confirmed' },
+  { id: 'preparing', label: 'Preparing' },
+  { id: 'ready_for_delivery', label: 'Ready' },
+  { id: 'out_for_delivery', label: 'Out for Delivery' },
+  { id: 'delivered', label: 'Delivered' },
+  { id: 'cancelled', label: 'Cancelled' },
+];
+
+const ALL_STATUSES = [
+  'pending_payment',
+  'confirmed',
+  'preparing',
+  'ready_for_delivery',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+  'delivery_failed',
+];
+
+const NEXT_STEP_MAP = {
+  pending_payment: { next: 'confirmed', label: 'Confirm Order' },
+  confirmed: { next: 'preparing', label: 'Start Cooking' },
+  preparing: { next: 'ready_for_delivery', label: 'Mark Packed' },
+  ready_for_delivery: { next: 'out_for_delivery', label: 'Dispatch' },
+  out_for_delivery: { next: 'delivered', label: 'Mark Delivered' },
+};
+
+export default function AdminOrdersTab({ token }) {
+  const [scope, setScope] = useState('today'); // 'today' | 'all'
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('');
+
+  const [orders, setOrders] = useState([]);
+  const [drivers, setDrivers] = useState([]);
+  const [assignments, setAssignments] = useState([]);
+  const [driverDrafts, setDriverDrafts] = useState({});
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isBusy, setIsBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [okMsg, setOkMsg] = useState('');
+
+  const loadOrdersBoard = useCallback(async () => {
+    setErrorMsg('');
+    try {
+      const [ordersRes, driversRes, assignRes] = await Promise.all([
+        scope === 'today'
+          ? fetchAdminTodayOrders(token)
+          : fetchAdminOrders(token, { date: dateFilter, status: statusFilter }),
+        fetchDeliveryDrivers(token),
+        fetchAdminAssignments(token),
+      ]);
+      setOrders(ordersRes.orders || []);
+      setDrivers(driversRes.customers || []);
+      setAssignments(assignRes.assignments || []);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [token, scope, dateFilter, statusFilter]);
+
+  useEffect(() => {
+    if (token) loadOrdersBoard();
+  }, [token, loadOrdersBoard]);
+
+  const handleStatusChange = async (orderId, nextStatus) => {
+    setIsBusy(true);
+    setErrorMsg('');
+    setOkMsg('');
+    try {
+      await updateAdminOrderStatus(token, orderId, { order_status: nextStatus });
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, order_status: nextStatus } : o))
+      );
+      setOkMsg(`Order status updated to "${nextStatus.replace(/_/g, ' ')}".`);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCancelOrder = async (order) => {
+    const reason = window.prompt(
+      `Cancel order #${order.order_number}? Enter reason:`,
+      'Customer requested cancellation'
+    );
+    if (reason === null) return;
+
+    setIsBusy(true);
+    setErrorMsg('');
+    setOkMsg('');
+    try {
+      await cancelAdminOrder(token, order.id, reason);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? { ...o, order_status: 'cancelled', cancellation_reason: reason }
+            : o
+        )
+      );
+      setOkMsg(`Order #${order.order_number} cancelled.`);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleRefundPayment = async (order, payment) => {
+    const confirmed = window.confirm(
+      `Process full refund of ₹${payment.amount} for order #${order.order_number}?`
+    );
+    if (!confirmed) return;
+
+    setIsBusy(true);
+    setErrorMsg('');
+    setOkMsg('');
+    try {
+      const res = await refundAdminPayment(token, payment.id, {
+        amount: payment.amount,
+        reason: `Admin refund for #${order.order_number}`,
+      });
+      setOkMsg(res.message || `Refund processed for #${order.order_number}.`);
+      await loadOrdersBoard();
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleAssignDriver = async (order) => {
+    const selectedDriverId = driverDrafts[order.id] || drivers[0]?.id;
+    if (!selectedDriverId) {
+      setErrorMsg('No delivery staff account found. Promote a user to delivery_staff first.');
+      return;
+    }
+
+    setIsBusy(true);
+    setErrorMsg('');
+    setOkMsg('');
+    try {
+      await assignAdminDelivery(token, {
+        orderId: order.id,
+        deliveryStaffId: Number(selectedDriverId),
+        notes: order.landmark_or_pg || '',
+      });
+      setOkMsg(`Assigned driver to order #${order.order_number}.`);
+      await loadOrdersBoard();
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const filteredOrders =
+    scope === 'today' && statusFilter !== 'all'
+      ? orders.filter((o) => o.order_status === statusFilter)
+      : orders;
+
+  return (
+    <div className="space-y-5">
+      {errorMsg && <div className="admin-alert-error">{errorMsg}</div>}
+      {okMsg && <div className="admin-alert-ok">{okMsg}</div>}
+
+      {/* Top Toolbar */}
+      <div className="orders-toolbar">
+        <div className="orders-toolbar-top">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="orders-scope-switch">
+              <button
+                type="button"
+                data-active={scope === 'today'}
+                onClick={() => {
+                  setIsLoading(true);
+                  setScope('today');
+                }}
+                className="orders-scope-btn"
+              >
+                Today&apos;s Orders
+              </button>
+              <button
+                type="button"
+                data-active={scope === 'all'}
+                onClick={() => {
+                  setIsLoading(true);
+                  setScope('all');
+                }}
+                className="orders-scope-btn"
+              >
+                All Orders
+              </button>
+            </div>
+
+            {scope === 'all' && (
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(e) => {
+                  setIsLoading(true);
+                  setDateFilter(e.target.value);
+                }}
+                className="admin-inline-num w-auto px-3"
+              />
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={isLoading || isBusy}
+            onClick={() => {
+              setIsLoading(true);
+              loadOrdersBoard();
+            }}
+            className="admin-secondary-btn"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh Queue
+          </button>
+        </div>
+
+        <div className="orders-status-pills">
+          {STATUS_FILTERS.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              data-active={statusFilter === st.id}
+              onClick={() => setStatusFilter(st.id)}
+              className="orders-filter-pill"
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="py-16 flex items-center justify-center gap-2 text-sm text-espresso-700">
+          <Loader2 className="w-5 h-5 animate-spin text-terracotta-500" />
+          Loading orders &amp; delivery assignments...
+        </div>
+      ) : (
+        <div className="orders-layout">
+          {/* LEFT: Customer Orders Queue */}
+          <div className="orders-queue-col">
+            {filteredOrders.length === 0 ? (
+              <div className="admin-card text-center py-12 text-sm text-espresso-700">
+                No orders found for this view.
+              </div>
+            ) : (
+              filteredOrders.map((order) => {
+                const nextAction = NEXT_STEP_MAP[order.order_status];
+                const primaryPayment = order.payments?.[0] || null;
+                const activeAssignment = order.delivery_assignments?.[0] || null;
+                const isTerminal = ['delivered', 'cancelled'].includes(order.order_status);
+                const canRefund =
+                  primaryPayment &&
+                  primaryPayment.status !== 'refunded' &&
+                  (primaryPayment.status === 'captured' || order.payment_status === 'paid');
+
+                return (
+                  <article key={order.id} className="order-card">
+                    <div className="order-card-head">
+                      <div>
+                        <div className="order-badge-row">
+                          <span className="font-display text-lg font-bold text-espresso-900">
+                            #{order.order_number}
+                          </span>
+                          <span
+                            data-tone={order.order_status}
+                            className="order-status-pill"
+                          >
+                            {order.order_status.replace(/_/g, ' ')}
+                          </span>
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cream-200 text-espresso-900 uppercase">
+                            {order.payment_method} • {order.payment_status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-espresso-700 mt-1">
+                          {order.delivery_date} • {order.slot_name || 'Scheduled Slot'}
+                        </p>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="font-display text-2xl font-bold text-espresso-900 block">
+                          ₹{order.total_amount}
+                        </span>
+                        <span className="text-[11px] text-espresso-700">
+                          {order.order_items?.length || 0} item(s)
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Drop Location */}
+                    <div className="flex items-start gap-2 text-xs text-espresso-700">
+                      <MapPin className="w-3.5 h-3.5 text-terracotta-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold text-espresso-900">
+                          {order.landmark_or_pg || 'Delivery Address'}
+                        </p>
+                        <p>{order.delivery_address_text}</p>
+                        {order.notes && (
+                          <p className="text-terracotta-600 font-semibold mt-0.5">
+                            Note: {order.notes}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Line Items */}
+                    {order.order_items?.length > 0 && (
+                      <div className="order-items-box">
+                        {order.order_items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="font-semibold text-espresso-900">
+                              {item.item_name} × {item.quantity}
+                            </span>
+                            <span className="text-espresso-700 font-medium">
+                              ₹{item.subtotal}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Driver Assignment Row */}
+                    {!isTerminal && (
+                      <div className="order-assign-box">
+                        <Truck className="w-4 h-4 text-terracotta-500 shrink-0" />
+                        {activeAssignment ? (
+                          <span className="text-xs font-semibold text-espresso-900">
+                            Assigned (Status:{' '}
+                            <strong className="capitalize">
+                              {activeAssignment.status.replace(/_/g, ' ')}
+                            </strong>
+                            )
+                          </span>
+                        ) : drivers.length === 0 ? (
+                          <span className="text-xs text-espresso-700">
+                            No delivery staff accounts yet.
+                          </span>
+                        ) : (
+                          <>
+                            <select
+                              value={driverDrafts[order.id] || drivers[0]?.id || ''}
+                              onChange={(e) =>
+                                setDriverDrafts((prev) => ({
+                                  ...prev,
+                                  [order.id]: e.target.value,
+                                }))
+                              }
+                              className="admin-select flex-1 min-w-[180px] py-1.5 text-xs"
+                            >
+                              {drivers.map((drv) => (
+                                <option key={drv.id} value={drv.id}>
+                                  {drv.name || 'Driver'} (+91 {drv.phone})
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleAssignDriver(order)}
+                              className="admin-secondary-btn"
+                            >
+                              Assign Driver
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Status & Refund Action Bar */}
+                    <div className="order-actions-bar">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {nextAction && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleStatusChange(order.id, nextAction.next)}
+                            className="admin-primary-btn"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {nextAction.label}
+                          </button>
+                        )}
+
+                        <select
+                          value={order.order_status}
+                          disabled={isBusy}
+                          onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                          aria-label={`Change status for ${order.order_number}`}
+                          className="admin-select w-auto py-1.5 text-xs capitalize"
+                        >
+                          {ALL_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st.replace(/_/g, ' ')}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canRefund && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleRefundPayment(order, primaryPayment)}
+                            className="admin-secondary-btn"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 text-terracotta-500" />
+                            Refund ₹{primaryPayment.amount}
+                          </button>
+                        )}
+
+                        {!isTerminal && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleCancelOrder(order)}
+                            className="admin-remove-btn"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          {/* RIGHT: Recent Driver Assignments Log */}
+          <aside className="orders-assign-col">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-cream-200">
+              <div className="flex items-center gap-2">
+                <Truck className="w-4 h-4 text-terracotta-500" />
+                <h3 className="font-display text-lg font-semibold text-espresso-900">
+                  Driver Dispatch ({assignments.length})
+                </h3>
+              </div>
+            </div>
+
+            {assignments.length === 0 ? (
+              <p className="text-xs text-espresso-700 py-4 text-center">
+                No delivery assignments yet. Assign a driver from any active order on the left.
+              </p>
+            ) : (
+              <div className="admin-list-scroll max-h-[600px]">
+                {assignments.map((asgn) => (
+                  <div key={asgn.id} className="order-assign-card">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-espresso-900">
+                        #{asgn.orders?.order_number || asgn.order_id}
+                      </span>
+                      <span
+                        data-tone={
+                          asgn.status === 'delivered'
+                            ? 'delivered'
+                            : asgn.status === 'failed'
+                              ? 'delivery_failed'
+                              : 'out_for_delivery'
+                        }
+                        className="order-status-pill"
+                      >
+                        {asgn.status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                    <p className="text-espresso-700">
+                      Driver: <strong>{asgn.users?.name || 'Delivery Staff'}</strong> (
+                      {asgn.users?.phone || 'N/A'})
+                    </p>
+                    <p className="text-espresso-700 truncate">
+                      {asgn.orders?.landmark_or_pg || 'PG / Drop Point'} •{' '}
+                      {asgn.orders?.delivery_date}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

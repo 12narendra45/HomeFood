@@ -1,0 +1,110 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   adminOrdersTab.css — Admin Orders Queue, Refunds & Driver Assignments
+   ========================================================================== */
+
+.orders-toolbar {
+  @apply p-4 rounded-3xl bg-cream-50 border border-cream-200 shadow-xs space-y-3;
+}
+
+.orders-toolbar-top {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+.orders-scope-switch {
+  @apply inline-flex p-1 rounded-full bg-cream-200/75;
+}
+
+.orders-scope-btn {
+  @apply px-4 py-1.5 rounded-full text-xs font-bold text-espresso-700 transition-all cursor-pointer;
+}
+
+.orders-scope-btn[data-active="true"] {
+  @apply bg-espresso-900 text-cream-50 shadow-xs;
+}
+
+.orders-status-pills {
+  @apply flex flex-wrap items-center gap-1.5;
+}
+
+.orders-filter-pill {
+  @apply px-3 py-1 rounded-full text-[11px] font-bold capitalize border border-cream-200 bg-white text-espresso-700 hover:border-terracotta-500/50 transition-colors cursor-pointer;
+}
+
+.orders-filter-pill[data-active="true"] {
+  @apply bg-terracotta-500 text-white border-terracotta-500;
+}
+
+.orders-layout {
+  @apply grid grid-cols-1 xl:grid-cols-12 gap-6 items-start;
+}
+
+.orders-queue-col {
+  @apply xl:col-span-8 space-y-3.5;
+}
+
+.orders-assign-col {
+  @apply xl:col-span-4 p-5 rounded-3xl bg-cream-50 border border-cream-200 shadow-xs space-y-3.5;
+}
+
+.order-card {
+  @apply p-5 rounded-3xl bg-cream-50 border border-cream-200 shadow-xs space-y-3.5;
+}
+
+.order-card-head {
+  @apply flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-cream-200;
+}
+
+.order-badge-row {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.order-status-pill {
+  @apply px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide;
+}
+
+.order-status-pill[data-tone="confirmed"] {
+  @apply bg-sky-100 text-sky-800;
+}
+
+.order-status-pill[data-tone="preparing"] {
+  @apply bg-amber-100 text-amber-800;
+}
+
+.order-status-pill[data-tone="ready_for_delivery"] {
+  @apply bg-indigo-100 text-indigo-800;
+}
+
+.order-status-pill[data-tone="out_for_delivery"] {
+  @apply bg-terracotta-500/15 text-terracotta-600;
+}
+
+.order-status-pill[data-tone="delivered"] {
+  @apply bg-sage-600/15 text-sage-600;
+}
+
+.order-status-pill[data-tone="cancelled"],
+.order-status-pill[data-tone="delivery_failed"] {
+  @apply bg-red-100 text-red-700;
+}
+
+.order-status-pill[data-tone="pending_payment"] {
+  @apply bg-cream-200 text-espresso-900;
+}
+
+.order-items-box {
+  @apply p-3 rounded-2xl bg-white border border-cream-200/90 space-y-1.5 text-xs;
+}
+
+.order-actions-bar {
+  @apply pt-3 border-t border-cream-200 flex flex-wrap items-center justify-between gap-2.5;
+}
+
+.order-assign-box {
+  @apply p-3 rounded-2xl bg-cream-100/80 border border-cream-200 flex flex-wrap items-center gap-2;
+}
+
+.order-assign-card {
+  @apply p-3.5 rounded-2xl bg-white border border-cream-200 space-y-1 text-xs;
+}

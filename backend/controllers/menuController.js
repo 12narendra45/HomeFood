@@ -48,6 +48,26 @@ const getMenu = asyncHandler(async (req, res) => {
     throw new Error(`Failed to load menu: ${error.message}`);
   }
 
+  // Read Admin-selected 3D table special item IDs (max 6) from business_settings
+  let tableSpecialIds = [];
+  const { data: specialSetting } = await supabase
+    .from('business_settings')
+    .select('setting_value')
+    .eq('setting_key', 'table_special_ids')
+    .maybeSingle();
+
+  if (specialSetting?.setting_value) {
+    try {
+      const parsed = JSON.parse(specialSetting.setting_value);
+      if (Array.isArray(parsed)) {
+        tableSpecialIds = parsed.map((id) => Number(id)).filter((id) => !Number.isNaN(id)).slice(0, 6);
+      }
+    } catch {
+      tableSpecialIds = [];
+    }
+  }
+  const specialIdSet = new Set(tableSpecialIds);
+
   // Format response cleanly for mobile / frontend
   const formatted = data.map((item) => ({
     menuAvailabilityId: item.id,
@@ -61,9 +81,16 @@ const getMenu = asyncHandler(async (req, res) => {
     availableQuantity: item.available_quantity,
     imageUrl: item.menu_items.image_url,
     date: item.date,
+    isTableSpecial: specialIdSet.has(item.menu_items.id),
   }));
 
-  res.status(200).json({ success: true, date: targetDate, count: formatted.length, menu: formatted });
+  res.status(200).json({
+    success: true,
+    date: targetDate,
+    count: formatted.length,
+    tableSpecialIds,
+    menu: formatted,
+  });
 });
 
 /**
@@ -174,10 +201,106 @@ const updateMenuItem = asyncHandler(async (req, res) => {
 
 const deleteMenuItem = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const isPermanent = req.query.permanent === 'true';
+
+  if (isPermanent) {
+    const { error } = await supabase.from('menu_items').delete().eq('id', id);
+    if (error) {
+      res.status(400);
+      throw new Error(`Failed to delete food item: ${error.message}`);
+    }
+    res.status(200).json({ success: true, message: 'Food item permanently deleted' });
+    return;
+  }
 
   await supabase.from('menu_items').update({ is_active: false }).eq('id', id);
 
   res.status(200).json({ success: true, message: 'Food item deactivated' });
+});
+
+/**
+ * Admin: Upload dish/bowl image file (base64 dataUrl) directly to Supabase Storage
+ */
+const uploadMenuImage = asyncHandler(async (req, res) => {
+  const { dataUrl, fileName: rawName } = req.body;
+  if (!dataUrl || typeof dataUrl !== 'string') {
+    res.status(400);
+    throw new Error('Image dataUrl is required.');
+  }
+
+  const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) {
+    res.status(400);
+    throw new Error('Unsupported image format. Please upload PNG, JPG, or WEBP.');
+  }
+
+  const rawExt = match[1];
+  const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+  const contentType = `image/${rawExt === 'jpg' ? 'jpeg' : rawExt}`;
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > 4 * 1024 * 1024) {
+    res.status(400);
+    throw new Error('Image file must be 4 MB or smaller.');
+  }
+
+  const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'menu-images';
+  const storageClient = supabase.storageClient || supabase;
+
+  const baseSlug = (rawName || 'dish')
+    .replace(/\.[^/.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 40) || 'dish';
+  const objectPath = `dishes/${baseSlug}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+
+  let { error: uploadError } = await storageClient.storage
+    .from(bucketName)
+    .upload(objectPath, buffer, {
+      contentType,
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  // Auto-create public bucket if missing (works when service role or bucket-create permission exists)
+  if (
+    uploadError &&
+    (uploadError.message?.toLowerCase().includes('not found') ||
+      String(uploadError.statusCode) === '404')
+  ) {
+    const { error: bucketErr } = await storageClient.storage.createBucket(bucketName, {
+      public: true,
+    });
+    if (!bucketErr) {
+      const retry = await storageClient.storage
+        .from(bucketName)
+        .upload(objectPath, buffer, {
+          contentType,
+          cacheControl: '3600',
+          upsert: false,
+        });
+      uploadError = retry.error;
+    }
+  }
+
+  if (uploadError) {
+    res.status(400);
+    throw new Error(
+      `Supabase Storage upload failed (${uploadError.message}). Ensure public bucket "${bucketName}" exists or set SUPABASE_SERVICE_ROLE_KEY in backend/.env.`
+    );
+  }
+
+  const { data: publicData } = storageClient.storage
+    .from(bucketName)
+    .getPublicUrl(objectPath);
+
+  res.status(201).json({
+    success: true,
+    imageUrl: publicData.publicUrl,
+    bucket: bucketName,
+    path: objectPath,
+    storage: 'supabase',
+  });
 });
 
 /**
@@ -252,6 +375,7 @@ module.exports = {
   getAllMenuItemsAdmin,
   updateMenuItem,
   deleteMenuItem,
+  uploadMenuImage,
   addDailyAvailability,
   updateDailyAvailability,
   removeDailyAvailability,

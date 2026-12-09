@@ -1,0 +1,191 @@
+@reference "../index.css";
+
+/* ==========================================================================
+   adminPanel.css — Admin Studio Shell, Overview & Menu Management
+   ========================================================================== */
+
+.admin-overlay {
+  @apply fixed inset-0 z-50 bg-cream-100 flex flex-col overflow-hidden;
+}
+
+.admin-topbar {
+  @apply bg-cream-50 border-b border-cream-200 px-5 sm:px-8 h-16 flex items-center justify-between gap-4 shrink-0;
+}
+
+.admin-topbar-brand {
+  @apply flex items-center gap-3 min-w-0;
+}
+
+.admin-topbar-logo {
+  @apply w-10 h-10 object-contain shrink-0;
+}
+
+.admin-role-badge {
+  @apply px-2.5 py-0.5 rounded-full bg-terracotta-500/12 text-terracotta-600 text-[11px] font-bold uppercase tracking-wider;
+}
+
+.admin-back-btn {
+  @apply inline-flex items-center gap-2 px-4 py-2 rounded-full bg-espresso-900 hover:bg-terracotta-500 text-cream-50 text-xs font-semibold transition-colors cursor-pointer shrink-0;
+}
+
+.admin-nav-strip {
+  @apply bg-cream-50/80 border-b border-cream-200 px-5 sm:px-8 py-2.5 flex items-center gap-2 overflow-x-auto shrink-0;
+}
+
+.admin-nav-tab {
+  @apply inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer text-espresso-700 hover:bg-cream-200/70;
+}
+
+.admin-nav-tab[data-active="true"] {
+  @apply bg-espresso-900 text-cream-50 shadow-xs;
+}
+
+.admin-nav-tab[data-upcoming="true"] {
+  @apply opacity-60;
+}
+
+.admin-content {
+  @apply flex-1 overflow-y-auto px-5 sm:px-8 py-6;
+}
+
+.admin-container {
+  @apply max-w-7xl mx-auto space-y-6;
+}
+
+.admin-alert-error {
+  @apply px-4 py-3 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700;
+}
+
+.admin-alert-ok {
+  @apply px-4 py-3 rounded-2xl bg-sage-600/12 border border-sage-600/30 text-xs font-semibold text-sage-600;
+}
+
+/* KPI Grid & Cards */
+.admin-kpi-grid {
+  @apply grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5;
+}
+
+.admin-kpi-card {
+  @apply p-4 rounded-2xl bg-cream-50 border border-cream-200 shadow-xs space-y-1;
+}
+
+.admin-kpi-label {
+  @apply text-[11px] font-bold uppercase tracking-wider text-espresso-700/80 block;
+}
+
+.admin-kpi-value {
+  @apply font-display text-2xl sm:text-3xl font-bold text-espresso-900 block;
+}
+
+/* Panel Sections */
+.admin-grid-2 {
+  @apply grid grid-cols-1 lg:grid-cols-12 gap-6 items-start;
+}
+
+.admin-card {
+  @apply p-5 sm:p-6 rounded-3xl bg-cream-50 border border-cream-200 shadow-xs space-y-4;
+}
+
+.admin-card-head {
+  @apply flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-cream-200;
+}
+
+.admin-card-title {
+  @apply font-display text-xl font-semibold text-espresso-900;
+}
+
+/* Forms & Inputs */
+.admin-form-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-3.5;
+}
+
+.admin-field {
+  @apply space-y-1;
+}
+
+.admin-label {
+  @apply block text-[11px] font-bold uppercase tracking-wider text-espresso-700;
+}
+
+.admin-input {
+  @apply w-full px-3.5 py-2.5 rounded-2xl bg-white border border-cream-200 text-sm text-espresso-900 placeholder:text-espresso-700/45 focus:outline-none focus:border-terracotta-500 transition-colors;
+}
+
+.admin-select {
+  @apply w-full px-3.5 py-2.5 rounded-2xl bg-white border border-cream-200 text-sm font-medium text-espresso-900 focus:outline-none focus:border-terracotta-500 transition-colors;
+}
+
+.admin-primary-btn {
+  @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-terracotta-500 hover:bg-terracotta-600 disabled:opacity-55 text-white text-xs font-bold transition-colors cursor-pointer disabled:cursor-not-allowed;
+}
+
+.admin-secondary-btn {
+  @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-cream-200 bg-white hover:border-terracotta-500 text-espresso-900 text-xs font-bold transition-colors cursor-pointer;
+}
+
+.admin-icon-btn {
+  @apply p-2 rounded-full border border-cream-200 bg-white hover:border-terracotta-500 text-espresso-700 hover:text-terracotta-600 transition-colors cursor-pointer;
+}
+
+.admin-upload-btn {
+  @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border border-dashed border-terracotta-500/50 bg-terracotta-500/8 hover:bg-terracotta-500/15 text-xs font-bold text-terracotta-600 transition-colors cursor-pointer shrink-0;
+}
+
+.admin-remove-btn {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-colors cursor-pointer;
+}
+
+.admin-special-pill {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-terracotta-500 text-white hover:bg-terracotta-600 text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50;
+}
+
+.admin-table-slots-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-2.5;
+}
+
+.admin-special-slot-card {
+  @apply p-3 rounded-2xl bg-white border border-terracotta-500/40 flex items-center justify-between gap-2.5 shadow-xs;
+}
+
+/* Item Cards inside Catalog & Daily Menu */
+.admin-list-scroll {
+  @apply space-y-2.5 max-h-[540px] overflow-y-auto pr-1;
+}
+
+.admin-item-row {
+  @apply p-3.5 rounded-2xl bg-white border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3;
+}
+
+.admin-item-row[data-inactive="true"] {
+  @apply opacity-60 bg-cream-100;
+}
+
+.admin-item-thumb {
+  @apply w-14 h-14 rounded-2xl object-contain bg-cream-100 p-1 shrink-0;
+}
+
+.admin-inline-num {
+  @apply w-20 px-2.5 py-1.5 rounded-xl bg-cream-50 border border-cream-200 text-xs font-bold text-espresso-900 focus:outline-none focus:border-terracotta-500;
+}
+
+/* Kitchen Status Switch */
+.admin-kitchen-switch {
+  @apply p-4 rounded-2xl bg-white border border-cream-200 flex flex-wrap items-center justify-between gap-3;
+}
+
+.admin-status-chip {
+  @apply px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider;
+}
+
+.admin-status-chip[data-open="true"] {
+  @apply bg-sage-600/15 text-sage-600;
+}
+
+.admin-status-chip[data-open="false"] {
+  @apply bg-red-100 text-red-700;
+}
+
+.admin-upcoming-card {
+  @apply p-10 rounded-3xl bg-cream-50 border border-dashed border-cream-200 text-center space-y-2;
+}
+

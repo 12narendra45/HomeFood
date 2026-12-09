@@ -148,6 +148,38 @@
   @apply border-cream-200/80 bg-white/60 hover:border-terracotta-500/40;
 }
 
+.menu-quick-scroll {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1;
+}
+
+.menu-veg-toggle {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-white text-xs font-bold text-espresso-700 transition-colors cursor-pointer;
+}
+
+.menu-veg-toggle[data-active="true"] {
+  @apply border-sage-600 bg-sage-600/12 text-sage-600;
+}
+
+.menu-search-wrap {
+  @apply flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cream-200 bg-white focus-within:border-terracotta-500 transition-colors;
+}
+
+.menu-search-input {
+  @apply w-full bg-transparent text-xs font-medium text-espresso-900 placeholder:text-espresso-700/45 focus:outline-none;
+}
+
+.menu-table-pages {
+  @apply flex flex-wrap items-center justify-center gap-1.5 mt-2.5;
+}
+
+.menu-table-page-btn {
+  @apply px-3 py-1 rounded-full text-[11px] font-bold border border-cream-200 bg-cream-50 text-espresso-700 hover:border-terracotta-500 transition-colors cursor-pointer;
+}
+
+.menu-table-page-btn[data-active="true"] {
+  @apply bg-terracotta-500 text-white border-terracotta-500 shadow-xs;
+}
+
 /* ==========================================================================
    3D Round Dining Table Stage (Left Column) — Uses Real Oak Table Photo
    ========================================================================== */

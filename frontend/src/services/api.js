@@ -5,8 +5,19 @@
  */
 
 import { FALLBACK_MENU } from '../data/fallbackMenu';
+import { FALLBACK_AREAS, FALLBACK_SLOTS } from '../data/fallbackServiceData';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+/**
+ * Resolves stored dish image URLs cleanly across local presets (/menu/...)
+ * and uploaded backend assets (/uploads/...).
+ */
+export function resolveMediaUrl(url) {
+  if (!url) return '/menu/1.png';
+  if (url.startsWith('/uploads/')) return `${API_BASE_URL}${url}`;
+  return url;
+}
 
 /**
  * Shared JSON request helper for authenticated and public API calls.
@@ -32,6 +43,7 @@ async function apiRequest(path, { method = 'GET', body, token } = {}) {
   if (!response.ok || payload.success === false) {
     const err = new Error(payload.message || `Request failed (${response.status})`);
     err.status = response.status;
+    err.errors = Array.isArray(payload.errors) ? payload.errors : null;
     throw err;
   }
 
@@ -62,21 +74,26 @@ export async function fetchTodayMenu(dateStr) {
     }
 
     const payload = await response.json();
-    if (payload.success && Array.isArray(payload.menu) && payload.menu.length > 0) {
+    if (payload.success && Array.isArray(payload.menu)) {
       const normalized = payload.menu.map((item, idx) => ({
         ...item,
-        imageUrl:
+        imageUrl: resolveMediaUrl(
           item.imageUrl ||
-          `/menu/${((item.menuItemId ? item.menuItemId - 1 : idx) % 6) + 1}.png`,
+            `/menu/${((item.menuItemId ? item.menuItemId - 1 : idx) % 6) + 1}.png`
+        ),
         isHot: inferIsHot(item),
       }));
 
-      return { items: normalized, source: 'live' };
+      return {
+        items: normalized,
+        tableSpecialIds: Array.isArray(payload.tableSpecialIds) ? payload.tableSpecialIds : [],
+        source: 'live',
+      };
     }
 
-    return { items: FALLBACK_MENU, source: 'preview' };
+    return { items: FALLBACK_MENU, tableSpecialIds: [], source: 'preview' };
   } catch {
-    return { items: FALLBACK_MENU, source: 'preview' };
+    return { items: FALLBACK_MENU, tableSpecialIds: [], source: 'preview' };
   }
 }
 
@@ -146,5 +163,244 @@ export function deleteAddress(token, addressId) {
   return apiRequest(`/users/addresses/${addressId}`, {
     method: 'DELETE',
     token,
+  });
+}
+
+/* ============================================================================
+   Service Areas & Delivery Slots (/service-areas/* & /delivery-slots/*)
+   ============================================================================ */
+
+export async function fetchServiceAreas() {
+  try {
+    const payload = await apiRequest('/service-areas');
+    if (Array.isArray(payload.areas)) {
+      return { areas: payload.areas, source: 'live' };
+    }
+    return { areas: FALLBACK_AREAS, source: 'preview' };
+  } catch {
+    return { areas: FALLBACK_AREAS, source: 'preview' };
+  }
+}
+
+export async function checkServiceArea({ pincode, area }) {
+  const params = new URLSearchParams();
+  if (pincode) params.set('pincode', pincode.trim());
+  if (area) params.set('area', area.trim());
+
+  try {
+    return await apiRequest(`/service-areas/check?${params.toString()}`);
+  } catch (err) {
+    // Offline fallback check against preview clusters if backend isn't reachable
+    if (err.message?.includes('Unable to reach')) {
+      const match = FALLBACK_AREAS.find((a) => {
+        if (pincode && a.pincode === pincode.trim()) return true;
+        if (area && a.area_name.toLowerCase().includes(area.trim().toLowerCase())) return true;
+        return false;
+      });
+      return {
+        success: true,
+        is_serviceable: Boolean(match),
+        area_details: match || null,
+        message: match
+          ? 'Great news! We deliver fresh homemade meals to your zone.'
+          : 'Sorry, we do not deliver to this pincode yet. Expandable zones coming soon!',
+        source: 'preview',
+      };
+    }
+    throw err;
+  }
+}
+
+export async function fetchDeliverySlots() {
+  try {
+    const payload = await apiRequest('/delivery-slots');
+    if (Array.isArray(payload.slots) && payload.slots.length > 0) {
+      return { slots: payload.slots, source: 'live' };
+    }
+    return { slots: FALLBACK_SLOTS, source: 'preview' };
+  } catch {
+    return { slots: FALLBACK_SLOTS, source: 'preview' };
+  }
+}
+
+/* ============================================================================
+   Checkout, Orders & Payments (/checkout/*, /orders/*, /payments/*)
+   ============================================================================ */
+
+export function getCheckoutQuote({ addressId, deliveryDate, slotId, items }) {
+  return apiRequest('/checkout/quote', {
+    method: 'POST',
+    body: { addressId, deliveryDate, slotId, items },
+  });
+}
+
+export function validateCheckout({ addressId, deliveryDate, slotId, items }) {
+  return apiRequest('/checkout/validate', {
+    method: 'POST',
+    body: { addressId, deliveryDate, slotId, items },
+  });
+}
+
+export function placeOrder(token, orderPayload) {
+  return apiRequest('/orders', {
+    method: 'POST',
+    token,
+    body: orderPayload,
+  });
+}
+
+export function createPaymentOrder(token, { orderId, method }) {
+  return apiRequest('/payments/create-order', {
+    method: 'POST',
+    token,
+    body: { orderId, method },
+  });
+}
+
+export function verifyPayment(token, { paymentId, gatewayPaymentId, gatewaySignature }) {
+  return apiRequest('/payments/verify', {
+    method: 'POST',
+    token,
+    body: { paymentId, gatewayPaymentId, gatewaySignature },
+  });
+}
+
+/* ============================================================================
+   Admin Task 1: Dashboard Summary, Settings & Menu CRUD (/admin/*)
+   ============================================================================ */
+
+export function fetchAdminDashboard(token) {
+  return apiRequest('/admin/dashboard/summary', { token });
+}
+
+export function fetchAdminSettings(token) {
+  return apiRequest('/admin/settings', { token });
+}
+
+export function updateAdminSetting(token, { setting_key, setting_value }) {
+  return apiRequest('/admin/settings', {
+    method: 'PATCH',
+    token,
+    body: { setting_key, setting_value },
+  });
+}
+
+export function fetchAdminMenuCatalog(token) {
+  return apiRequest('/admin/menu', { token });
+}
+
+export function createAdminMenuItem(token, payload) {
+  return apiRequest('/admin/menu', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAdminMenuItem(token, id, updates) {
+  return apiRequest(`/admin/menu/${id}`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function deleteAdminMenuItem(token, id, permanent = false) {
+  const query = permanent ? '?permanent=true' : '';
+  return apiRequest(`/admin/menu/${id}${query}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function uploadAdminMenuImage(token, dataUrl, fileName) {
+  return apiRequest('/admin/menu/upload-image', {
+    method: 'POST',
+    token,
+    body: { dataUrl, fileName },
+  });
+}
+
+export function fetchScheduledMenuForDate(dateStr) {
+  const query = dateStr ? `?date=${encodeURIComponent(dateStr)}` : '';
+  return apiRequest(`/menu${query}`);
+}
+
+export function scheduleMenuAvailability(token, payload) {
+  return apiRequest('/admin/menu/availability', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateMenuAvailability(token, availabilityId, updates) {
+  return apiRequest(`/admin/menu/availability/${availabilityId}`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function removeMenuAvailability(token, availabilityId) {
+  return apiRequest(`/admin/menu/availability/${availabilityId}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+/* ============================================================================
+   Admin Task 2: Orders Queue, Status, Refunds & Driver Assignments
+   ============================================================================ */
+
+export function fetchAdminTodayOrders(token) {
+  return apiRequest('/admin/orders/today', { token });
+}
+
+export function fetchAdminOrders(token, { date, status } = {}) {
+  const params = new URLSearchParams();
+  if (date) params.set('date', date);
+  if (status && status !== 'all') params.set('status', status);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return apiRequest(`/admin/orders${query}`, { token });
+}
+
+export function updateAdminOrderStatus(token, orderId, updates) {
+  return apiRequest(`/admin/orders/${orderId}/status`, {
+    method: 'PATCH',
+    token,
+    body: updates,
+  });
+}
+
+export function cancelAdminOrder(token, orderId, reason) {
+  return apiRequest(`/admin/orders/${orderId}/cancel`, {
+    method: 'POST',
+    token,
+    body: { reason },
+  });
+}
+
+export function refundAdminPayment(token, paymentId, { amount, reason } = {}) {
+  return apiRequest(`/admin/payments/${paymentId}/refund`, {
+    method: 'POST',
+    token,
+    body: { ...(amount !== undefined ? { amount } : {}), ...(reason ? { reason } : {}) },
+  });
+}
+
+export function fetchDeliveryDrivers(token) {
+  return apiRequest('/admin/customers?role=delivery_staff', { token });
+}
+
+export function fetchAdminAssignments(token) {
+  return apiRequest('/admin/delivery/assignments', { token });
+}
+
+export function assignAdminDelivery(token, { orderId, deliveryStaffId, notes }) {
+  return apiRequest('/admin/delivery/assignments', {
+    method: 'POST',
+    token,
+    body: { orderId, deliveryStaffId, notes },
   });
 }

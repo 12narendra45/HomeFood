@@ -70,11 +70,19 @@ const getDashboardSummary = asyncHandler(async (req, res) => {
  * @route  GET /admin/customers
  */
 const getCustomers = asyncHandler(async (req, res) => {
-  const { data: customers, error } = await supabase
+  const { role } = req.query;
+  let query = supabase
     .from('users')
     .select('id, name, phone, email, role, created_at')
-    .eq('role', 'customer')
     .order('created_at', { ascending: false });
+
+  if (role && role !== 'all') {
+    query = query.eq('role', role);
+  } else if (!role) {
+    query = query.eq('role', 'customer');
+  }
+
+  const { data: customers, error } = await query;
 
   if (error) {
     res.status(400);
