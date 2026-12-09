@@ -11,7 +11,6 @@ import {
   MapPin,
   ShoppingBag,
   User,
-  UtensilsCrossed,
 } from 'lucide-react';
 import '../styles/navbar.css';
 
@@ -46,12 +45,14 @@ export default function Navbar({
       <div className="hf-header-inner">
         {/* Brand Identity */}
         <a href="#story" className="hf-brand">
-          <span className="hf-brand-badge">
-            <UtensilsCrossed className="w-4 h-4" />
-          </span>
+          <img
+            src="/logo-crest.png"
+            alt="Rama Kutumba Ruchulu Logo"
+            className="hf-brand-logo"
+          />
           <div className="leading-tight">
-            <span className="hf-brand-name">HomeFood</span>
-            <span className="hf-brand-sub">Vijayawada Kitchen</span>
+            <span className="hf-brand-name">Rama Kutumba Ruchulu</span>
+            <span className="hf-brand-sub">రామ కుటుంబ రుచులు • ఇంటి వంట, ఇంటి ప్రేమ</span>
           </div>
         </a>
 
@@ -89,7 +90,7 @@ export default function Navbar({
                 <div className="hf-account-menu" role="menu">
                   <div className="hf-account-meta">
                     <p className="text-xs font-bold text-espresso-900 truncate">
-                      {user.name || 'HomeFood Customer'}
+                      {user.name || 'Rama Kutumba Ruchulu Guest'}
                     </p>
                     <p className="text-[11px] text-espresso-700">+91 {user.phone}</p>
                   </div>

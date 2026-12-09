@@ -224,7 +224,7 @@ export default function ProfileModal({
               <div className="profile-avatar">{initialLetter}</div>
               <div>
                 <h3 className="font-display text-lg font-semibold text-espresso-900 leading-tight">
-                  {user.name || 'HomeFood Guest'}
+                  {user.name || 'Rama Kutumba Ruchulu Guest'}
                 </h3>
                 <p className="text-xs text-espresso-700">+91 {user.phone}</p>
               </div>
@@ -454,7 +454,7 @@ export default function ProfileModal({
                   <MapPin className="w-6 h-6 text-terracotta-500 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-espresso-900">No saved addresses yet</p>
                   <p className="text-xs text-espresso-700 mt-1">
-                    Add your Vijayawada PG, Hostel, or Office for fast checkout.
+                    Add your PG, Hostel, or Office for fast checkout.
                   </p>
                 </div>
               ) : (

@@ -163,7 +163,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
 
           <div className="auth-kitchen-badge">
             <span className="auth-kitchen-dot" />
-            <span>Vijayawada Kitchen • Live Packing</span>
+            <span>Home Kitchen • Live Packing</span>
           </div>
 
           <div className="auth-kitchen-copy">
@@ -214,13 +214,13 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
               {step === 'otp'
                 ? 'Verify your mobile'
                 : mode === 'register'
-                  ? 'Join the HomeFood table'
+                  ? 'Join Rama Kutumba Ruchulu'
                   : 'Welcome back'}
             </h2>
             <p className="auth-subheading">
               {step === 'otp'
                 ? `Enter the 4-digit OTP sent to +91 ${cleanPhone}`
-                : 'Quick 4-digit OTP sign in — no password to remember.'}
+                : 'ఇంటి వంట, ఇంటి ప్రేమ — Quick 4-digit OTP sign in.'}
             </p>
 
             {errorMsg && <div className="auth-error-banner">{errorMsg}</div>}

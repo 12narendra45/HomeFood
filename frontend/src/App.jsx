@@ -78,9 +78,15 @@ export default function App() {
 
       {/* Clean Minimal Footer */}
       <footer className="hf-footer">
+        <img
+          src="/logo-brand.png"
+          alt="Rama Kutumba Ruchulu"
+          className="hf-footer-logo"
+        />
         <p className="hf-footer-title">
-          HomeFood • Vijayawada Pilot
+          Rama Kutumba Ruchulu • రామ కుటుంబ రుచులు
         </p>
+        <p className="text-terracotta-600 font-semibold text-xs mb-1">ఇంటి వంట, ఇంటి ప్రేమ</p>
         <p>Freshly cooked after pre-order • Zero food wastage • Hygienic PG &amp; Office drops</p>
       </footer>
 

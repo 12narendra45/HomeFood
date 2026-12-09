@@ -16,6 +16,10 @@
   @apply font-display text-lg font-semibold text-espresso-900 mb-1;
 }
 
+.hf-footer-logo {
+  @apply w-44 h-auto object-contain mx-auto mb-3;
+}
+
 .cart-backdrop {
   @apply fixed inset-0 z-50 flex justify-end bg-espresso-900/40 backdrop-blur-xs;
 }

@@ -10,13 +10,12 @@ export const TOTAL_FRAMES = 192;
 export const STORY_CHAPTERS = [
   {
     id: 'kitchen',
-    badge: 'VIJAYAWADA PILOT • HOME KITCHEN',
+    badge: 'ఇంటి వంట, ఇంటి ప్రేమ • HOME KITCHEN',
     title: 'Homemade,\nNot Commercial.',
     subtitle:
       'Every meal is freshly cooked in a clean home kitchen only after you place your pre-order—zero leftovers, zero shortcuts.',
     start: 0.0,
     end: 0.23,
-    showScrollCue: true,
   },
   {
     id: 'cooking',
@@ -26,7 +25,6 @@ export const STORY_CHAPTERS = [
       'Hot clay-pot tomato dal, sizzling curry leaves, and fluffy Sona Masoori rice prepared by experienced home cooks.',
     start: 0.23,
     end: 0.49,
-    showScrollCue: false,
   },
   {
     id: 'packing',
@@ -36,7 +34,6 @@ export const STORY_CHAPTERS = [
       'Order 60–90 minutes ahead. Grouped drops to your PG, hostel, or office keep delivery fast and meals affordable.',
     start: 0.49,
     end: 0.75,
-    showScrollCue: false,
   },
   {
     id: 'reveal',

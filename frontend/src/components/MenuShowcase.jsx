@@ -16,7 +16,6 @@ import {
   Flame,
   Minus,
   Plus,
-  RotateCw,
   ShoppingBag,
   Snowflake,
 } from 'lucide-react';
@@ -292,9 +291,8 @@ export default function MenuShowcase({ cart, onAddToCart, onUpdateQty }) {
                       <ChevronLeft className="w-5 h-5" />
                     </button>
 
-                    <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cream-200/65 text-xs font-semibold text-espresso-700">
-                      <RotateCw className="w-3.5 h-3.5 text-terracotta-500" />
-                      Click any bowl to rotate
+                    <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-cream-200/65 text-xs font-semibold text-espresso-700">
+                      {activeIndex + 1} / {count}
                     </span>
 
                     <button

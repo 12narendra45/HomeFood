@@ -25,7 +25,7 @@ async function apiRequest(path, { method = 'GET', body, token } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('Unable to reach HomeFood server. Please check if backend is running on port 5000.');
+    throw new Error('Unable to reach Rama Kutumba Ruchulu server. Please check if backend is running on port 5000.');
   }
 
   const payload = await response.json().catch(() => ({}));

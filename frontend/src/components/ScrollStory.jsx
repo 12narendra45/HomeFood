@@ -116,7 +116,7 @@ export default function ScrollStory() {
     <section id="story" ref={trackRef} className="story-track">
       <div className="story-sticky-viewport">
         {/* Fullscreen 3D Scrubbing Canvas */}
-        <canvas ref={canvasRef} className="story-canvas" aria-label="HomeFood kitchen to meal animation" />
+        <canvas ref={canvasRef} className="story-canvas" aria-label="Rama Kutumba Ruchulu kitchen to meal animation" />
 
         {/* Left readability scrim + seamless bottom blend */}
         <div className="story-left-scrim" />
@@ -161,15 +161,6 @@ export default function ScrollStory() {
                   <p className="story-chapter-subtitle">
                     {chapter.subtitle}
                   </p>
-
-                  {chapter.showScrollCue && (
-                    <div className="story-scroll-cue">
-                      <span className="story-scroll-cue-ring">
-                        <ArrowDown className="w-4 h-4 scroll-cue-icon" />
-                      </span>
-                      <span>Scroll slowly to watch your meal being prepared</span>
-                    </div>
-                  )}
 
                   {chapter.showCta && (
                     <div>
