@@ -313,7 +313,13 @@ export default function AdminPanel({ token, user, onClose, onMenuMutated }) {
       try {
         const res = await uploadAdminMenuImage(token, String(reader.result), file.name);
         setDishForm((f) => ({ ...f, image_url: res.imageUrl }));
-        showSuccess('Uploaded dish image to Supabase Storage!');
+        const storageLabel =
+          res.storage === 'cloudinary'
+            ? 'Cloudinary'
+            : res.storage === 'cloudflare-r2'
+              ? 'Cloudflare R2'
+              : 'Supabase Storage';
+        showSuccess(`Uploaded dish image to ${storageLabel}!`);
       } catch (err) {
         setErrorMsg(err.message);
       } finally {
@@ -732,9 +738,9 @@ export default function AdminPanel({ token, user, onClose, onMenuMutated }) {
                     />
                   </div>
 
-                  {/* Dish Image Upload to Supabase Storage + URL */}
+                  {/* Dish Image Upload to Cloudinary / Storage + URL */}
                   <div className="admin-field">
-                    <span className="admin-label">Dish Photo (Saved in Supabase Storage)</span>
+                    <span className="admin-label">Dish Photo (Saved in Cloudinary)</span>
                     <div className="flex items-center gap-3 mt-1.5">
                       {dishForm.image_url.trim() ? (
                         <img

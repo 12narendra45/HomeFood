@@ -5,6 +5,11 @@
  */
 
 const supabase = require('../config/supabase');
+const {
+  getCloudinaryStatus,
+  uploadDataUrlToCloudinary,
+} = require('../config/cloudinaryStorage');
+const { getR2Status, uploadBufferToR2 } = require('../config/r2Storage');
 const { asyncHandler } = require('../middlewares/errorHandler');
 
 // ====================================================
@@ -219,7 +224,8 @@ const deleteMenuItem = asyncHandler(async (req, res) => {
 });
 
 /**
- * Admin: Upload dish/bowl image file (base64 dataUrl) directly to Supabase Storage
+ * Admin: Upload dish/bowl image file (base64 dataUrl)
+ * Priority: Cloudinary -> Cloudflare R2 -> Supabase Storage fallback
  */
 const uploadMenuImage = asyncHandler(async (req, res) => {
   const { dataUrl, fileName: rawName } = req.body;
@@ -243,9 +249,6 @@ const uploadMenuImage = asyncHandler(async (req, res) => {
     throw new Error('Image file must be 4 MB or smaller.');
   }
 
-  const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'menu-images';
-  const storageClient = supabase.storageClient || supabase;
-
   const baseSlug = (rawName || 'dish')
     .replace(/\.[^/.]+$/, '')
     .toLowerCase()
@@ -253,6 +256,63 @@ const uploadMenuImage = asyncHandler(async (req, res) => {
     .replace(/(^-|-$)/g, '')
     .slice(0, 40) || 'dish';
   const objectPath = `dishes/${baseSlug}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+
+  // 1. Prefer Cloudinary when configured (free CDN, no card required)
+  const cloudStatus = getCloudinaryStatus();
+  if (cloudStatus.partiallyConfigured) {
+    res.status(400);
+    throw new Error(
+      `Cloudinary is partially configured in backend/.env. Missing: ${cloudStatus.missingKeys.join(', ')}`
+    );
+  }
+
+  if (cloudStatus.configured) {
+    try {
+      const cloudResult = await uploadDataUrlToCloudinary({
+        dataUrl,
+        publicIdSlug: baseSlug,
+      });
+      return res.status(201).json({
+        success: true,
+        imageUrl: cloudResult.publicUrl,
+        folder: cloudResult.folder,
+        path: cloudResult.publicId,
+        storage: 'cloudinary',
+      });
+    } catch (err) {
+      res.status(400);
+      throw err;
+    }
+  }
+
+  // 2. Otherwise use Cloudflare R2 if configured
+  const r2Status = getR2Status();
+  if (r2Status.partiallyConfigured) {
+    res.status(400);
+    throw new Error(
+      `Cloudflare R2 is partially configured in backend/.env. Missing: ${r2Status.missingKeys.join(', ')}`
+    );
+  }
+
+  if (r2Status.configured) {
+    try {
+      const r2Result = await uploadBufferToR2({ objectPath, buffer, contentType });
+      return res.status(201).json({
+        success: true,
+        imageUrl: r2Result.publicUrl,
+        bucket: r2Result.bucket,
+        path: r2Result.path,
+        storage: 'cloudflare-r2',
+      });
+    } catch (err) {
+      res.status(400);
+      throw err;
+    }
+  }
+
+  // 2. Fallback to Supabase Storage if R2 is not configured yet
+  const bucketName = process.env.SUPABASE_STORAGE_BUCKET || 'menu-images';
+  const storageClient = supabase.storageClient || supabase;
 
   let { error: uploadError } = await storageClient.storage
     .from(bucketName)
@@ -286,7 +346,7 @@ const uploadMenuImage = asyncHandler(async (req, res) => {
   if (uploadError) {
     res.status(400);
     throw new Error(
-      `Supabase Storage upload failed (${uploadError.message}). Ensure public bucket "${bucketName}" exists or set SUPABASE_SERVICE_ROLE_KEY in backend/.env.`
+      `Supabase Storage upload failed (${uploadError.message}). Configure Cloudflare R2 or ensure public bucket "${bucketName}" exists in Supabase.`
     );
   }
 
