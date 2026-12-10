@@ -60,6 +60,7 @@ export default function CheckoutModal({
     null;
   const [selectedAddressId, setSelectedAddressId] = useState(defaultAddr?.id || null);
   const [isAddingAddress, setIsAddingAddress] = useState(addresses.length === 0);
+  const [showAllAddresses, setShowAllAddresses] = useState(false);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [skipGateway, setSkipGateway] = useState(true);
@@ -137,6 +138,24 @@ export default function CheckoutModal({
 
   const activeAddress =
     addresses.find((a) => a.id === selectedAddressId) || defaultAddr || null;
+
+  // Only surface the default drop + one more saved address in checkout.
+  // The rest stay behind a "show all" toggle so the review step stays calm.
+  const sortedAddresses = [...addresses].sort(
+    (a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default))
+  );
+  const primaryAddress = sortedAddresses[0] || null;
+  const visibleAddresses = (() => {
+    if (showAllAddresses) return sortedAddresses;
+    const picked = [];
+    const push = (addr) => {
+      if (addr && !picked.some((p) => p.id === addr.id)) picked.push(addr);
+    };
+    push(primaryAddress);
+    push(sortedAddresses.find((a) => a.id !== primaryAddress?.id));
+    push(sortedAddresses.find((a) => a.id === selectedAddressId));
+    return picked;
+  })();
 
   const clientSubtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const displaySubtotal = quote ? quote.itemTotal : clientSubtotal;
@@ -434,7 +453,7 @@ export default function CheckoutModal({
                   </p>
                 ) : (
                   <div className="checkout-addr-list">
-                    {addresses.map((addr) => (
+                    {visibleAddresses.map((addr) => (
                       <button
                         key={addr.id}
                         type="button"
@@ -458,6 +477,18 @@ export default function CheckoutModal({
                       </button>
                     ))}
                   </div>
+                )}
+
+                {addresses.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllAddresses((v) => !v)}
+                    className="checkout-link-btn mt-1"
+                  >
+                    {showAllAddresses
+                      ? 'Show fewer addresses'
+                      : `Show all saved addresses (${addresses.length})`}
+                  </button>
                 )}
               </div>
 

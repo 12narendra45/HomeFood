@@ -1,0 +1,236 @@
+/* ==========================================================================
+   orderPrintSlip.css — Printable packing slip / bill pasted on the order bag
+   Invisible on screen; only rendered when the browser prints.
+   ========================================================================== */
+
+.order-print-slip {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  /* Hide the whole app and reveal only the portal-mounted slip. */
+  body > *:not(.order-print-slip) {
+    display: none !important;
+  }
+
+  .order-print-slip {
+    display: block !important;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 0;
+    background: #ffffff;
+    color: #111111;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .order-print-slip .ops-brand {
+    text-align: center;
+    border-bottom: 2px solid #111111;
+    padding-bottom: 6px;
+  }
+
+  .order-print-slip .ops-brand-name {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .order-print-slip .ops-brand-sub {
+    font-size: 10px;
+    color: #444444;
+    margin-top: 1px;
+  }
+
+  .order-print-slip .ops-doc-title {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    margin: 8px 0 6px;
+  }
+
+  .order-print-slip .ops-order-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 2px solid #111111;
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .order-print-slip .ops-order-no {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .order-print-slip .ops-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
+
+  .order-print-slip .ops-info-grid > div {
+    border-bottom: 1px dashed #999999;
+    padding-bottom: 3px;
+  }
+
+  .order-print-slip .ops-label {
+    display: block;
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555555;
+  }
+
+  .order-print-slip .ops-value {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .order-print-slip .ops-block {
+    border: 1px solid #111111;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+  }
+
+  .order-print-slip .ops-strong {
+    font-size: 13px;
+    font-weight: 800;
+    margin-top: 1px;
+  }
+
+  .order-print-slip .ops-address {
+    font-size: 11px;
+    color: #333333;
+    margin-top: 1px;
+  }
+
+  .order-print-slip .ops-items {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 6px;
+  }
+
+  .order-print-slip .ops-items th {
+    text-align: left;
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #444444;
+    border-bottom: 2px solid #111111;
+    padding: 3px 4px;
+  }
+
+  .order-print-slip .ops-items td {
+    font-size: 11px;
+    border-bottom: 1px dashed #bbbbbb;
+    padding: 4px;
+    vertical-align: top;
+  }
+
+  .order-print-slip .ops-qty-col {
+    width: 34px;
+    text-align: center;
+    font-weight: 800;
+  }
+
+  .order-print-slip .ops-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .order-print-slip .ops-empty {
+    text-align: center;
+    color: #555555;
+    padding: 10px;
+  }
+
+  .order-print-slip .ops-total-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 2px solid #111111;
+    border-bottom: 2px solid #111111;
+    padding: 6px 4px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .order-print-slip .ops-total-qty {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #555555;
+    text-transform: none;
+  }
+
+  .order-print-slip .ops-total-amount {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .order-print-slip .ops-payment {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #333333;
+    margin-bottom: 4px;
+  }
+
+  .order-print-slip .ops-note {
+    border: 1px dashed #111111;
+    border-radius: 6px;
+    padding: 5px 8px;
+    margin: 6px 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  .order-print-slip .ops-sign-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    font-size: 10px;
+    color: #222222;
+  }
+
+  .order-print-slip .ops-foot {
+    margin-top: 12px;
+    padding-top: 5px;
+    border-top: 1px dashed #999999;
+    text-align: center;
+    font-size: 8.5px;
+    color: #555555;
+  }
+}
