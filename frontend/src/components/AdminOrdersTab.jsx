@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  ChefHat,
   ExternalLink,
   Loader2,
   MapPin,
@@ -15,6 +16,7 @@ import {
   RefreshCw,
   RotateCcw,
   Truck,
+  User,
   XCircle,
 } from 'lucide-react';
 import {
@@ -37,11 +39,11 @@ import '../styles/adminOrdersTab.css';
 
 const STATUS_FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'confirmed', label: 'Confirmed' },
-  { id: 'preparing', label: 'Preparing' },
-  { id: 'ready_for_delivery', label: 'Ready' },
-  { id: 'out_for_delivery', label: 'Out for Delivery' },
-  { id: 'delivered', label: 'Delivered' },
+  { id: 'confirmed', label: '1. New / Confirmed' },
+  { id: 'preparing', label: '2. Cooking' },
+  { id: 'ready_for_delivery', label: '3. Ready for Driver' },
+  { id: 'out_for_delivery', label: '4. Out for Delivery' },
+  { id: 'delivered', label: '5. Delivered' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
 
@@ -68,6 +70,8 @@ export default function AdminOrdersTab({ token }) {
   const [scope, setScope] = useState('today'); // 'today' | 'all'
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showKitchenSummary, setShowKitchenSummary] = useState(true);
 
   const [orders, setOrders] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -276,10 +280,71 @@ export default function AdminOrdersTab({ token }) {
     }
   };
 
-  const filteredOrders =
-    scope === 'today' && statusFilter !== 'all'
-      ? orders.filter((o) => o.order_status === statusFilter)
-      : orders;
+  const statusCounts = orders.reduce((acc, o) => {
+    acc[o.order_status] = (acc[o.order_status] || 0) + 1;
+    return acc;
+  }, {});
+
+  const kitchenDishTotals = (() => {
+    const totals = new Map();
+    orders
+      .filter((o) => o.order_status === 'confirmed' || o.order_status === 'preparing')
+      .forEach((o) => {
+        (o.order_items || []).forEach((item) => {
+          const name = item.item_name || 'Dish';
+          totals.set(name, (totals.get(name) || 0) + (Number(item.quantity) || 1));
+        });
+      });
+    return Array.from(totals.entries())
+      .map(([name, qty]) => ({ name, qty }))
+      .sort((a, b) => b.qty - a.qty);
+  })();
+
+  const handleStartCookingAllNew = async () => {
+    const newOrders = orders.filter((o) => o.order_status === 'confirmed');
+    if (newOrders.length === 0) return;
+
+    setIsBusy(true);
+    setErrorMsg('');
+    setOkMsg('');
+    try {
+      await Promise.all(
+        newOrders.map((o) =>
+          updateAdminOrderStatus(token, o.id, { order_status: 'preparing' })
+        )
+      );
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.order_status === 'confirmed' ? { ...o, order_status: 'preparing' } : o
+        )
+      );
+      setOkMsg(`Moved ${newOrders.length} new order(s) to "Cooking in Kitchen".`);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const filteredOrders = orders.filter((o) => {
+    if (scope === 'today' && statusFilter !== 'all' && o.order_status !== statusFilter) {
+      return false;
+    }
+    if (!qLower) return true;
+    const hay = [
+      o.order_number,
+      o.users?.name,
+      o.users?.phone,
+      o.landmark_or_pg,
+      o.delivery_address_text,
+      ...(o.order_items || []).map((i) => i.item_name),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(qLower);
+  });
 
   return (
     <div className="space-y-5">
@@ -328,34 +393,89 @@ export default function AdminOrdersTab({ token }) {
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={isLoading || isBusy}
-            onClick={() => {
-              setIsLoading(true);
-              loadOrdersBoard();
-            }}
-            className="admin-secondary-btn"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh Queue
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search #order, PG, or dish..."
+              className="orders-search-input"
+            />
+            <button
+              type="button"
+              disabled={isLoading || isBusy}
+              onClick={() => {
+                setIsLoading(true);
+                loadOrdersBoard();
+              }}
+              className="admin-secondary-btn"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              Refresh Queue
+            </button>
+          </div>
         </div>
 
         <div className="orders-status-pills">
-          {STATUS_FILTERS.map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              data-active={statusFilter === st.id}
-              onClick={() => setStatusFilter(st.id)}
-              className="orders-filter-pill"
-            >
-              {st.label}
-            </button>
-          ))}
+          {STATUS_FILTERS.map((st) => {
+            const count = st.id === 'all' ? orders.length : statusCounts[st.id] || 0;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                data-active={statusFilter === st.id}
+                onClick={() => setStatusFilter(st.id)}
+                className="orders-filter-pill"
+              >
+                {st.label} ({count})
+              </button>
+            );
+          })}
         </div>
       </div>
+
+      {/* Kitchen Cook Summary: Total dishes to prepare right now */}
+      {!isLoading && kitchenDishTotals.length > 0 && (
+        <div className="orders-kitchen-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <ChefHat className="w-4 h-4 text-terracotta-500" />
+              <span className="text-xs font-bold uppercase tracking-wider text-espresso-900">
+                Kitchen Cook Summary (New + Cooking Orders)
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {(statusCounts.confirmed || 0) > 0 && (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={handleStartCookingAllNew}
+                  className="admin-primary-btn py-1.5 px-3 text-[11px]"
+                >
+                  Start Cooking All New ({statusCounts.confirmed})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowKitchenSummary((v) => !v)}
+                className="text-xs font-bold text-terracotta-600 hover:underline cursor-pointer"
+              >
+                {showKitchenSummary ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+          {showKitchenSummary && (
+            <div className="orders-kitchen-chips">
+              {kitchenDishTotals.map((entry) => (
+                <span key={entry.name} className="orders-kitchen-chip">
+                  <span>{entry.name}</span>
+                  <span className="orders-kitchen-qty">× {entry.qty}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="py-16 flex items-center justify-center gap-2 text-sm text-espresso-700">
@@ -399,8 +519,16 @@ export default function AdminOrdersTab({ token }) {
                             {order.payment_method} • {order.payment_status}
                           </span>
                         </div>
-                        <p className="text-xs text-espresso-700 mt-1">
-                          {order.delivery_date} • {order.slot_name || 'Scheduled Slot'}
+                        <p className="text-xs text-espresso-700 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span>
+                            {order.delivery_date} • {order.slot_name || 'Scheduled Slot'}
+                          </span>
+                          {order.users && (
+                            <span className="inline-flex items-center gap-1 font-semibold text-espresso-900">
+                              • <User className="w-3 h-3 text-terracotta-500" />
+                              {order.users.name || 'Customer'} (+91 {order.users.phone})
+                            </span>
+                          )}
                         </p>
                       </div>
 
@@ -472,11 +600,17 @@ export default function AdminOrdersTab({ token }) {
                         <Truck className="w-4 h-4 text-terracotta-500 shrink-0" />
                         {activeAssignment ? (
                           <span className="text-xs font-semibold text-espresso-900">
-                            Assigned (Status:{' '}
-                            <strong className="capitalize">
-                              {activeAssignment.status.replace(/_/g, ' ')}
+                            Assigned to{' '}
+                            <strong>
+                              {activeAssignment.users?.name || 'Delivery Partner'}
                             </strong>
-                            )
+                            {activeAssignment.users?.phone
+                              ? ` (+91 ${activeAssignment.users.phone})`
+                              : ''}{' '}
+                            •{' '}
+                            <span className="capitalize text-terracotta-600">
+                              {activeAssignment.status.replace(/_/g, ' ')}
+                            </span>
                           </span>
                         ) : drivers.length === 0 ? (
                           <span className="text-xs text-espresso-700">

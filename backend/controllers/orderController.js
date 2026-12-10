@@ -427,7 +427,7 @@ const getAllOrdersAdmin = asyncHandler(async (req, res) => {
 
   let query = supabase
     .from('orders')
-    .select('*, order_items(*), delivery_assignments(*), payments(*)')
+    .select('*, users(id, name, phone), order_items(*), delivery_assignments(*, users(name, phone)), payments(*)')
     .order('created_at', { ascending: false });
 
   if (date) query = query.eq('delivery_date', date);
@@ -449,7 +449,7 @@ const getTodayOrdersAdmin = asyncHandler(async (req, res) => {
 
   const { data: orders, error } = await supabase
     .from('orders')
-    .select('*, order_items(*), delivery_assignments(*), payments(*)')
+    .select('*, users(id, name, phone), order_items(*), delivery_assignments(*, users(name, phone)), payments(*)')
     .eq('delivery_date', today)
     .order('created_at', { ascending: false });
 
@@ -466,7 +466,7 @@ const getOrderByIdAdmin = asyncHandler(async (req, res) => {
 
   const { data: order, error } = await supabase
     .from('orders')
-    .select('*, order_items(*), delivery_assignments(*), payments(*)')
+    .select('*, users(id, name, phone), order_items(*), delivery_assignments(*, users(name, phone)), payments(*)')
     .eq('id', id)
     .single();
 
