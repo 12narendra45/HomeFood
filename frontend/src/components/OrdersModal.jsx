@@ -26,6 +26,7 @@ import {
   fetchMyOrders,
   fetchOrderTracking,
 } from '../services/api';
+import OrderTrackingMap from './OrderTrackingMap';
 import '../styles/ordersModal.css';
 
 export default function OrdersModal({
@@ -100,6 +101,9 @@ export default function OrdersModal({
         [orderId]: {
           currentStatus: res.currentStatus,
           steps: res.steps || [],
+          deliveryLocation: res.deliveryLocation || null,
+          kitchenLocation: res.kitchenLocation || null,
+          riderLocation: res.riderLocation || null,
         },
       }));
     } catch (err) {
@@ -108,6 +112,39 @@ export default function OrdersModal({
       setTrackingLoadingId(null);
     }
   };
+
+  // Auto-poll live order tracking & rider GPS every 8s while tracking drawer is open
+  useEffect(() => {
+    if (!expandedOrderId) return undefined;
+    const current = trackingMap[expandedOrderId];
+    if (
+      current?.currentStatus === 'delivered' ||
+      current?.currentStatus === 'cancelled'
+    ) {
+      return undefined;
+    }
+
+    const timer = window.setInterval(() => {
+      fetchOrderTracking(expandedOrderId)
+        .then((res) => {
+          setTrackingMap((prev) => ({
+            ...prev,
+            [expandedOrderId]: {
+              currentStatus: res.currentStatus,
+              steps: res.steps || [],
+              deliveryLocation: res.deliveryLocation || null,
+              kitchenLocation: res.kitchenLocation || null,
+              riderLocation: res.riderLocation || null,
+            },
+          }));
+        })
+        .catch(() => {
+          // Silent background poll failure
+        });
+    }, 8000);
+
+    return () => window.clearInterval(timer);
+  }, [expandedOrderId, trackingMap]);
 
   const handleCancelOrder = async (order) => {
     const reason = window.prompt(
@@ -312,17 +349,26 @@ export default function OrdersModal({
                           This order was cancelled.
                         </p>
                       ) : trackData ? (
-                        <div className="space-y-2">
-                          {trackData.steps.map((step) => (
-                            <div key={step.key} className="cust-track-step">
-                              <span data-done={step.completed} className="cust-track-dot">
-                                {step.completed && <Check className="w-3.5 h-3.5" />}
-                              </span>
-                              <span data-done={step.completed} className="cust-track-label">
-                                {step.label}
-                              </span>
-                            </div>
-                          ))}
+                        <div className="space-y-3">
+                          <OrderTrackingMap
+                            orderStatus={trackData.currentStatus}
+                            deliveryLocation={trackData.deliveryLocation}
+                            kitchenLocation={trackData.kitchenLocation}
+                            riderLocation={trackData.riderLocation}
+                          />
+
+                          <div className="space-y-2">
+                            {trackData.steps.map((step) => (
+                              <div key={step.key} className="cust-track-step">
+                                <span data-done={step.completed} className="cust-track-dot">
+                                  {step.completed && <Check className="w-3.5 h-3.5" />}
+                                </span>
+                                <span data-done={step.completed} className="cust-track-label">
+                                  {step.label}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       ) : null}
                     </div>

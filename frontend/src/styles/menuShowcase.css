@@ -64,6 +64,23 @@
   @apply relative z-20 w-full py-20 px-5 sm:px-10;
 }
 
+/* Empty Specials Card inside .menu-details-col next to the 3D oak table */
+.menu-empty-panel {
+  @apply rounded-3xl border border-dashed border-cream-200 bg-cream-50/90 px-6 py-10 text-center flex flex-col items-center justify-center gap-3;
+}
+
+.menu-empty-icon {
+  @apply w-12 h-12 rounded-2xl bg-terracotta-500/10 text-terracotta-600 flex items-center justify-center;
+}
+
+.menu-empty-title {
+  @apply font-display text-2xl font-semibold text-espresso-900;
+}
+
+.menu-empty-text {
+  @apply text-sm text-espresso-700 max-w-md;
+}
+
 .menu-interactive-layer[data-interactive="false"] {
   pointer-events: none;
 }

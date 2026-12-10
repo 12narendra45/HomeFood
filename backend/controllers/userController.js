@@ -7,6 +7,12 @@
 const supabase = require('../config/supabase');
 const { asyncHandler } = require('../middlewares/errorHandler');
 
+function parseCoord(val) {
+  if (val === undefined || val === null || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
 /**
  * @desc   Get customer profile
  * @route  GET /users/profile
@@ -72,7 +78,15 @@ const getAddresses = asyncHandler(async (req, res) => {
  * @route  POST /users/addresses
  */
 const addAddress = asyncHandler(async (req, res) => {
-  const { address_line, landmark_or_pg, pincode, label, is_default } = req.body;
+  const {
+    address_line,
+    landmark_or_pg,
+    pincode,
+    label,
+    is_default,
+    latitude,
+    longitude,
+  } = req.body;
 
   if (!address_line || !pincode) {
     res.status(400);
@@ -84,20 +98,38 @@ const addAddress = asyncHandler(async (req, res) => {
     await supabase.from('user_addresses').update({ is_default: false }).eq('user_id', req.user.id);
   }
 
-  const { data: address, error } = await supabase
+  const baseRow = {
+    user_id: req.user.id,
+    address_line,
+    landmark_or_pg: landmark_or_pg || null,
+    pincode,
+    label: label || 'PG/Hostel',
+    is_default: Boolean(is_default),
+  };
+
+  const lat = parseCoord(latitude);
+  const lng = parseCoord(longitude);
+  const rowWithCoords =
+    lat !== null && lng !== null
+      ? { ...baseRow, latitude: lat, longitude: lng }
+      : baseRow;
+
+  let { data: address, error } = await supabase
     .from('user_addresses')
-    .insert([
-      {
-        user_id: req.user.id,
-        address_line,
-        landmark_or_pg: landmark_or_pg || null,
-        pincode,
-        label: label || 'PG/Hostel',
-        is_default: Boolean(is_default),
-      },
-    ])
+    .insert([rowWithCoords])
     .select()
     .single();
+
+  // Graceful fallback if optional latitude/longitude migration has not run yet
+  if (error && /latitude|longitude|column/i.test(error.message || '')) {
+    const retry = await supabase
+      .from('user_addresses')
+      .insert([baseRow])
+      .select()
+      .single();
+    address = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     res.status(400);
@@ -113,15 +145,59 @@ const addAddress = asyncHandler(async (req, res) => {
  */
 const updateAddress = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const updates = req.body;
+  const {
+    label,
+    landmark_or_pg,
+    address_line,
+    pincode,
+    is_default,
+    latitude,
+    longitude,
+  } = req.body;
 
-  const { data: address, error } = await supabase
+  const baseUpdates = {};
+  if (label !== undefined) baseUpdates.label = label;
+  if (landmark_or_pg !== undefined) baseUpdates.landmark_or_pg = landmark_or_pg;
+  if (address_line !== undefined) baseUpdates.address_line = address_line;
+  if (pincode !== undefined) baseUpdates.pincode = pincode;
+  if (is_default !== undefined) baseUpdates.is_default = Boolean(is_default);
+
+  const updatesWithCoords = { ...baseUpdates };
+  const lat = parseCoord(latitude);
+  const lng = parseCoord(longitude);
+  if (lat !== null) updatesWithCoords.latitude = lat;
+  if (lng !== null) updatesWithCoords.longitude = lng;
+
+  let { data: address, error } = await supabase
     .from('user_addresses')
-    .update(updates)
+    .update(updatesWithCoords)
     .eq('id', id)
     .eq('user_id', req.user.id)
     .select()
     .single();
+
+  if (error && /latitude|longitude|column/i.test(error.message || '')) {
+    if (Object.keys(baseUpdates).length === 0) {
+      const existing = await supabase
+        .from('user_addresses')
+        .select('*')
+        .eq('id', id)
+        .eq('user_id', req.user.id)
+        .single();
+      address = existing.data;
+      error = existing.error;
+    } else {
+      const retry = await supabase
+        .from('user_addresses')
+        .update(baseUpdates)
+        .eq('id', id)
+        .eq('user_id', req.user.id)
+        .select()
+        .single();
+      address = retry.data;
+      error = retry.error;
+    }
+  }
 
   if (error || !address) {
     res.status(404);

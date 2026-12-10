@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import {
   Check,
+  ExternalLink,
   Loader2,
   LogOut,
   MapPin,
@@ -25,20 +26,15 @@ import {
   updateAddress,
   updateProfile,
 } from '../services/api';
+import AddressEditorForm from './AddressEditorForm';
+import { buildGoogleMapsNavUrl, parseCoord } from '../utils/geoHelpers';
 import '../styles/profileModal.css';
-
-const ADDRESS_LABELS = ['PG/Hostel', 'Office', 'Home', 'College'];
-
-const EMPTY_FORM = {
-  label: 'PG/Hostel',
-  landmark_or_pg: '',
-  address_line: '',
-  pincode: '',
-  is_default: true,
-};
 
 export default function ProfileModal({
   initialTab = 'profile',
+  autoOpenAddForm = false,
+  selectedAddressId = null,
+  onSelectAddressForOrder,
   token,
   user,
   onClose,
@@ -57,9 +53,8 @@ export default function ProfileModal({
   const [okMsg, setOkMsg] = useState('');
 
   // Add / Edit Address Form state
-  const [showAddrForm, setShowAddrForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [addrForm, setAddrForm] = useState(EMPTY_FORM);
+  const [showAddrForm, setShowAddrForm] = useState(Boolean(autoOpenAddForm));
+  const [editingAddr, setEditingAddr] = useState(null);
 
   useEffect(() => {
     if (!token) return undefined;
@@ -113,61 +108,38 @@ export default function ProfileModal({
   };
 
   const openNewAddressForm = () => {
-    setEditingId(null);
-    setAddrForm({
-      ...EMPTY_FORM,
-      is_default: addresses.length === 0,
-    });
+    setEditingAddr(null);
     setShowAddrForm(true);
     setErrorMsg('');
     setOkMsg('');
   };
 
   const openEditAddressForm = (addr) => {
-    setEditingId(addr.id);
-    setAddrForm({
-      label: addr.label || 'PG/Hostel',
-      landmark_or_pg: addr.landmark_or_pg || '',
-      address_line: addr.address_line || '',
-      pincode: addr.pincode || '',
-      is_default: Boolean(addr.is_default),
-    });
+    setEditingAddr(addr);
     setShowAddrForm(true);
     setErrorMsg('');
     setOkMsg('');
   };
 
-  const handleSaveAddress = async (e) => {
-    e.preventDefault();
+  const handleSaveAddress = async (payload) => {
     setErrorMsg('');
     setOkMsg('');
-
-    if (!addrForm.address_line.trim() || addrForm.pincode.trim().length < 6) {
-      setErrorMsg('Please enter your room/street address and a 6-digit pincode.');
-      return;
-    }
-
     setIsSaving(true);
     try {
-      const payload = {
-        label: addrForm.label,
-        landmark_or_pg: addrForm.landmark_or_pg.trim(),
-        address_line: addrForm.address_line.trim(),
-        pincode: addrForm.pincode.trim(),
-        is_default: addrForm.is_default,
-      };
-
-      if (editingId) {
+      let savedAddr = null;
+      if (editingAddr) {
         if (payload.is_default) {
-          const prevDefault = addresses.find((a) => a.is_default && a.id !== editingId);
+          const prevDefault = addresses.find((a) => a.is_default && a.id !== editingAddr.id);
           if (prevDefault) {
             await updateAddress(token, prevDefault.id, { is_default: false });
           }
         }
-        await updateAddress(token, editingId, payload);
+        const updRes = await updateAddress(token, editingAddr.id, payload);
+        savedAddr = updRes?.address || null;
         setOkMsg('Delivery address updated.');
       } else {
-        await createAddress(token, payload);
+        const crtRes = await createAddress(token, payload);
+        savedAddr = crtRes?.address || null;
         setOkMsg('Delivery address saved.');
       }
 
@@ -176,7 +148,16 @@ export default function ProfileModal({
       setAddresses(nextAddresses);
       onAddressesChanged?.(nextAddresses);
       setShowAddrForm(false);
-      setEditingId(null);
+      setEditingAddr(null);
+
+      // If opened from Cart to add/switch drop address, auto-select and return cleanly
+      if (onSelectAddressForOrder) {
+        const chosen = savedAddr || nextAddresses[0];
+        if (chosen) {
+          onSelectAddressForOrder(chosen);
+          return;
+        }
+      }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -346,7 +327,9 @@ export default function ProfileModal({
               <div className="address-toolbar">
                 <div>
                   <p className="text-xs text-espresso-700 font-medium">
-                    Save your PG, Hostel, or Office drop spot for quick slot checkout.
+                    {onSelectAddressForOrder
+                      ? 'Pick a saved address below or add a new drop location for your order.'
+                      : 'Save your PG, Hostel, or Office drop spot for quick slot checkout.'}
                   </p>
                   {onCheckCoverage && (
                     <button
@@ -365,111 +348,30 @@ export default function ProfileModal({
                     className="address-add-btn shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Add Address
+                    Add New Address
                   </button>
                 )}
               </div>
 
               {showAddrForm && (
-                <form onSubmit={handleSaveAddress} className="address-form-card">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-espresso-900">
-                      {editingId ? 'Edit Delivery Address' : 'New PG / Delivery Address'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddrForm(false)}
-                      className="text-xs font-semibold text-espresso-700 hover:text-espresso-900 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-
-                  <div className="address-label-chips">
-                    {ADDRESS_LABELS.map((lbl) => (
-                      <button
-                        key={lbl}
-                        type="button"
-                        data-selected={addrForm.label === lbl}
-                        onClick={() => setAddrForm((f) => ({ ...f, label: lbl }))}
-                        className="address-chip"
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="profile-field">
-                    <label htmlFor="addr-landmark" className="profile-label">
-                      PG / Hostel / Building Name
-                    </label>
-                    <input
-                      id="addr-landmark"
-                      type="text"
-                      value={addrForm.landmark_or_pg}
-                      onChange={(e) =>
-                        setAddrForm((f) => ({ ...f, landmark_or_pg: e.target.value }))
-                      }
-                      placeholder="e.g., Sri Sai PG for Men"
-                      className="profile-input"
-                    />
-                  </div>
-
-                  <div className="profile-field">
-                    <label htmlFor="addr-line" className="profile-label">
-                      Room / Floor / Street Address
-                    </label>
-                    <input
-                      id="addr-line"
-                      type="text"
-                      value={addrForm.address_line}
-                      onChange={(e) =>
-                        setAddrForm((f) => ({ ...f, address_line: e.target.value }))
-                      }
-                      placeholder="e.g., Room 204, 3rd Line, Benz Circle"
-                      className="profile-input"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 items-end">
-                    <div className="profile-field">
-                      <label htmlFor="addr-pin" className="profile-label">
-                        Pincode
-                      </label>
-                      <input
-                        id="addr-pin"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={addrForm.pincode}
-                        onChange={(e) =>
-                          setAddrForm((f) => ({
-                            ...f,
-                            pincode: e.target.value.replace(/\D/g, '').slice(0, 6),
-                          }))
-                        }
-                        placeholder="520010"
-                        className="profile-input"
-                      />
-                    </div>
-
-                    <label className="flex items-center gap-2 pb-2.5 text-xs font-semibold text-espresso-900 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={addrForm.is_default}
-                        onChange={(e) =>
-                          setAddrForm((f) => ({ ...f, is_default: e.target.checked }))
-                        }
-                        className="accent-terracotta-500 w-4 h-4"
-                      />
-                      Default address
-                    </label>
-                  </div>
-
-                  <button type="submit" disabled={isSaving} className="profile-primary-btn">
-                    {isSaving ? 'Saving Address...' : editingId ? 'Update Address' : 'Save Address'}
-                  </button>
-                </form>
+                <AddressEditorForm
+                  key={editingAddr ? `edit-${editingAddr.id}` : 'new-addr'}
+                  initialAddress={editingAddr}
+                  defaultIsDefault={addresses.length === 0}
+                  isSaving={isSaving}
+                  submitLabel={
+                    editingAddr
+                      ? 'Update Address'
+                      : onSelectAddressForOrder
+                        ? 'Save & Deliver Here'
+                        : 'Save Address'
+                  }
+                  onCancel={() => {
+                    setShowAddrForm(false);
+                    setEditingAddr(null);
+                  }}
+                  onSave={handleSaveAddress}
+                />
               )}
 
               {addresses.length === 0 && !showAddrForm ? (
@@ -497,6 +399,18 @@ export default function ProfileModal({
                           <span className="text-xs font-semibold text-espresso-700">
                             PIN {addr.pincode}
                           </span>
+                          {parseCoord(addr.latitude) !== null &&
+                            parseCoord(addr.longitude) !== null && (
+                              <a
+                                href={buildGoogleMapsNavUrl(addr.latitude, addr.longitude)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-sage-600 hover:underline"
+                              >
+                                • GPS Pin
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
                         </div>
                         <button
                           type="button"
@@ -516,21 +430,35 @@ export default function ProfileModal({
                       <p className="text-sm text-espresso-900 leading-snug">{addr.address_line}</p>
 
                       <div className="address-actions">
-                        <button
-                          type="button"
-                          onClick={() => openEditAddressForm(addr)}
-                          className="address-action-link inline-flex items-center gap-1"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          Edit
-                        </button>
-                        {!addr.is_default && (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleSetDefault(addr)}
-                            className="address-action-link"
+                            onClick={() => openEditAddressForm(addr)}
+                            className="address-action-link inline-flex items-center gap-1"
                           >
-                            • Set as Default
+                            <Pencil className="w-3 h-3" />
+                            Edit
+                          </button>
+                          {!addr.is_default && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetDefault(addr)}
+                              className="address-action-link"
+                            >
+                              • Set as Default
+                            </button>
+                          )}
+                        </div>
+
+                        {onSelectAddressForOrder && (
+                          <button
+                            type="button"
+                            data-selected={addr.id === selectedAddressId}
+                            onClick={() => onSelectAddressForOrder(addr)}
+                            className="address-deliver-btn"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            {addr.id === selectedAddressId ? 'Selected — Use This' : 'Deliver Here'}
                           </button>
                         )}
                       </div>

@@ -425,6 +425,14 @@ export function assignAdminDelivery(token, { orderId, deliveryStaffId, notes }) 
   });
 }
 
+export function updateOrderDeliveryLocation(token, orderId, { latitude, longitude }) {
+  return apiRequest(`/delivery/orders/${orderId}/location`, {
+    method: 'PATCH',
+    token,
+    body: { latitude, longitude },
+  });
+}
+
 /* ============================================================================
    Admin Task 3: Service Areas, Delivery Slots & Subscriptions
    ============================================================================ */

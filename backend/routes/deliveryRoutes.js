@@ -10,6 +10,8 @@ const {
   getMyAssignments,
   getAssignmentDetails,
   updateDeliveryStatus,
+  updateAssignmentLocation,
+  updateOrderDriverLocation,
 } = require('../controllers/deliveryController');
 const { protect, authorize } = require('../middlewares/authMiddleware');
 
@@ -20,5 +22,7 @@ router.use(authorize('delivery_staff', 'admin'));
 router.get('/my-assignments', getMyAssignments);
 router.get('/assignments/:id', getAssignmentDetails);
 router.patch('/assignments/:id/status', updateDeliveryStatus);
+router.patch('/assignments/:id/location', updateAssignmentLocation);
+router.patch('/orders/:orderId/location', updateOrderDriverLocation);
 
 module.exports = router;

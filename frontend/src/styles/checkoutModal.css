@@ -9,7 +9,11 @@
 }
 
 .checkout-card {
-  @apply relative w-full max-w-2xl max-h-[92vh] bg-cream-50 rounded-3xl border border-cream-200 shadow-2xl flex flex-col overflow-hidden;
+  @apply relative w-full max-w-2xl max-h-[92vh] bg-cream-50 rounded-3xl border border-cream-200 shadow-2xl flex flex-col overflow-hidden transition-all;
+}
+
+.checkout-card[data-wide="true"] {
+  @apply max-w-4xl;
 }
 
 .checkout-header {

@@ -20,7 +20,7 @@ const getMyAssignments = asyncHandler(async (req, res) => {
 
   const { data: assignments, error } = await supabase
     .from('delivery_assignments')
-    .select('*, orders(id, order_number, delivery_address_text, landmark_or_pg, delivery_date, slot_name, order_status, total_amount, payment_method, payment_status)')
+    .select('*, orders(id, order_number, delivery_address_text, landmark_or_pg, delivery_lat, delivery_lng, delivery_date, slot_name, order_status, total_amount, payment_method, payment_status)')
     .eq('delivery_staff_id', staffId)
     .order('assigned_at', { ascending: false });
 
@@ -92,6 +92,108 @@ const updateDeliveryStatus = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, message: `Delivery status updated to ${status}`, assignment });
 });
 
+/**
+ * @desc   Update live GPS location for a delivery assignment (by assignment ID)
+ * @route  PATCH /delivery/assignments/:id/location
+ */
+const updateAssignmentLocation = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const lat = Number(req.body.latitude ?? req.body.lat);
+  const lng = Number(req.body.longitude ?? req.body.lng);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    res.status(400);
+    throw new Error('Valid latitude and longitude are required.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const { data: assignment, error } = await supabase
+    .from('delivery_assignments')
+    .update({
+      driver_lat: lat,
+      driver_lng: lng,
+      location_updated_at: nowIso,
+      updated_at: nowIso,
+    })
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error || !assignment) {
+    res.status(400);
+    throw new Error(error?.message || 'Failed to update rider GPS location.');
+  }
+
+  res.status(200).json({ success: true, message: 'Rider GPS updated', assignment });
+});
+
+/**
+ * @desc   Update live GPS location for an order's active delivery (Admin / Delivery Staff)
+ * @route  PATCH /delivery/orders/:orderId/location
+ */
+const updateOrderDriverLocation = asyncHandler(async (req, res) => {
+  const { orderId } = req.params;
+  const lat = Number(req.body.latitude ?? req.body.lat);
+  const lng = Number(req.body.longitude ?? req.body.lng);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    res.status(400);
+    throw new Error('Valid latitude and longitude are required.');
+  }
+
+  const nowIso = new Date().toISOString();
+  const { data: existing } = await supabase
+    .from('delivery_assignments')
+    .select('id')
+    .eq('order_id', orderId)
+    .order('assigned_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  let result;
+  if (existing) {
+    result = await supabase
+      .from('delivery_assignments')
+      .update({
+        driver_lat: lat,
+        driver_lng: lng,
+        location_updated_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq('id', existing.id)
+      .select()
+      .single();
+  } else {
+    result = await supabase
+      .from('delivery_assignments')
+      .insert([
+        {
+          order_id: orderId,
+          delivery_staff_id: req.user.id,
+          status: 'picked_up',
+          driver_lat: lat,
+          driver_lng: lng,
+          location_updated_at: nowIso,
+        },
+      ])
+      .select()
+      .single();
+  }
+
+  if (result.error) {
+    res.status(400);
+    throw new Error(
+      `Failed to update live rider coordinates (${result.error.message}). Ensure add_location_tracking.sql migration ran in Supabase.`
+    );
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Live rider coordinates updated',
+    assignment: result.data,
+  });
+});
+
 // ====================================================
 // 2. ADMIN FACING ENDPOINTS
 // ====================================================
@@ -152,6 +254,8 @@ module.exports = {
   getMyAssignments,
   getAssignmentDetails,
   updateDeliveryStatus,
+  updateAssignmentLocation,
+  updateOrderDriverLocation,
   assignOrderToStaffAdmin,
   getAllAssignmentsAdmin,
 };

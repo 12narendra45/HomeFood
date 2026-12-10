@@ -16,10 +16,12 @@ import {
   ChevronRight,
   Clock,
   Flame,
+  Loader2,
   Minus,
   Plus,
   ShoppingBag,
   Snowflake,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { drawImageCover, useFramePreloader } from '../hooks/useFramePreloader';
 import SteamEffect from './SteamEffect';
@@ -195,46 +197,46 @@ export default function MenuShowcase({
               )}
             </div>
 
-            {/* Split Layout: LEFT = Single 3D Round Table | RIGHT = Details */}
-            {activeDish ? (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                {/* LEFT SIDE: Interactive 3D Round Table Carousel */}
-                <div className="menu-table-col">
-                  <div className="round-table-stage">
-                    <img
-                      src="/menu/table.webp"
-                      alt="Oak round dining table"
-                      className="round-table-photo"
-                    />
+            {/* Split Layout: LEFT = Single 3D Round Table | RIGHT = Details (or No Specials Today) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* LEFT SIDE: Interactive 3D Round Table Carousel */}
+              <div className="menu-table-col">
+                <div className="round-table-stage">
+                  <img
+                    src="/menu/table.webp"
+                    alt="Oak round dining table"
+                    className="round-table-photo"
+                  />
 
-                    {bowlsOnTable.map((item, idx) => {
-                      const isActive = idx === activeIndex;
-                      const slotIdx = ((idx - activeIndex) + count) % count;
+                  {bowlsOnTable.map((item, idx) => {
+                    const isActive = idx === activeIndex;
+                    const slotIdx = ((idx - activeIndex) + count) % count;
 
-                      return (
-                        <button
-                          key={item.menuAvailabilityId}
-                          type="button"
-                          onClick={() => rotateToIndex(idx)}
-                          data-active={isActive}
-                          data-count={count}
-                          data-slot={slotIdx}
-                          aria-label={`Select ${item.name}`}
-                          className="round-table-bowl"
-                        >
-                          {isActive && <div className="active-bowl-halo" />}
-                          {isActive && <SteamEffect isHot={item.isHot} />}
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            className="bowl-image select-none"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
+                    return (
+                      <button
+                        key={item.menuAvailabilityId}
+                        type="button"
+                        onClick={() => rotateToIndex(idx)}
+                        data-active={isActive}
+                        data-count={count}
+                        data-slot={slotIdx}
+                        aria-label={`Select ${item.name}`}
+                        className="round-table-bowl"
+                      >
+                        {isActive && <div className="active-bowl-halo" />}
+                        {isActive && <SteamEffect isHot={item.isHot} />}
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="bowl-image select-none"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
 
-                  {/* Rotate Table Controls */}
+                {/* Rotate Table Controls */}
+                {count > 0 ? (
                   <div className="flex items-center gap-4 mt-1">
                     <button
                       type="button"
@@ -258,9 +260,15 @@ export default function MenuShowcase({
                       <ChevronRight className="w-5 h-5" />
                     </button>
                   </div>
-                </div>
+                ) : (
+                  <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-cream-200/65 text-xs font-semibold text-espresso-700 mt-1">
+                    0 Specials on Table
+                  </span>
+                )}
+              </div>
 
-                {/* RIGHT SIDE: Food Details, Price & Table Specials Switcher */}
+              {/* RIGHT SIDE: Food Details & Switcher, or No Specials Today */}
+              {activeDish ? (
                 <div className="menu-details-col">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -398,12 +406,40 @@ export default function MenuShowcase({
                     </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className="py-16 text-center space-y-3 text-espresso-700">
-                <p>Today&apos;s kitchen specials are being updated—check back shortly.</p>
-              </div>
-            )}
+              ) : (
+                <div className="menu-details-col">
+                  <div className="menu-empty-panel">
+                    <div className="menu-empty-icon">
+                      {dataSource === 'loading' ? (
+                        <Loader2 className="w-6 h-6 animate-spin" />
+                      ) : (
+                        <UtensilsCrossed className="w-6 h-6" />
+                      )}
+                    </div>
+                    <h3 className="menu-empty-title">
+                      {dataSource === 'loading'
+                        ? 'Loading today’s specials...'
+                        : 'No specials today'}
+                    </h3>
+                    <p className="menu-empty-text">
+                      {dataSource === 'loading'
+                        ? 'Checking our kitchen table for today’s featured special bowls.'
+                        : remainingCount > 0
+                          ? `No special bowls have been placed on today’s table. All ${remainingCount} available dishes are ready in the full menu below.`
+                          : 'No special bowls have been placed on today’s table yet. Check back shortly or explore our meal plans below.'}
+                    </p>
+                    {remainingCount > 0 && dataSource !== 'loading' && (
+                      <a href="#full-menu" className="menu-cat-btn mt-1" data-selected="true">
+                        <span className="inline-flex items-center gap-1.5">
+                          Explore Full Menu ({remainingCount})
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

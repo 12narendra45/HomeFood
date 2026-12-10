@@ -325,7 +325,7 @@ export default function MySubscriptionsModal({
                   <h3 className="sub-purchase-title">{initialPlan.name}</h3>
                   <p className="sub-purchase-meta">
                     {initialPlan.meals_count} home-cooked meals • Valid{' '}
-                    {initialPlan.duration_days} days
+                    {initialPlan.validity_days || initialPlan.duration_days || 30} days
                   </p>
                 </div>
                 <div className="sub-purchase-price">
@@ -360,9 +360,8 @@ export default function MySubscriptionsModal({
                         key={opt.id}
                         type="button"
                         onClick={() => setMealSlot(opt.id)}
-                        className={`sub-slot-pill ${
-                          mealSlot === opt.id ? 'sub-slot-pill-active' : ''
-                        }`}
+                        className={`sub-slot-pill ${mealSlot === opt.id ? 'sub-slot-pill-active' : ''
+                          }`}
                       >
                         <span>{opt.label}</span>
                         <span className="sub-slot-hint">{opt.hint}</span>
@@ -405,9 +404,8 @@ export default function MySubscriptionsModal({
                             key={addr.id}
                             type="button"
                             onClick={() => setSelectedAddressId(addr.id)}
-                            className={`sub-address-option ${
-                              selected ? 'sub-address-option-active' : ''
-                            }`}
+                            className={`sub-address-option ${selected ? 'sub-address-option-active' : ''
+                              }`}
                           >
                             <MapPin className="w-4 h-4 text-terracotta-600 shrink-0 mt-0.5" />
                             <div className="min-w-0 flex-1">
@@ -465,7 +463,7 @@ export default function MySubscriptionsModal({
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4" />
-                      Confirm &amp; Start Plan (₹{initialPlan.price})
+                      Activate Plan (Payment Done • ₹{initialPlan.price})
                     </>
                   )}
                 </button>

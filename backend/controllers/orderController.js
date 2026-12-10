@@ -12,6 +12,12 @@
 const supabase = require('../config/supabase');
 const { asyncHandler } = require('../middlewares/errorHandler');
 
+function parseCoord(val) {
+  if (val === undefined || val === null || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
 // ====================================================
 // 1. CUSTOMER FACING ENDPOINTS
 // ====================================================
@@ -25,8 +31,10 @@ const placeOrder = asyncHandler(async (req, res) => {
     addressId,
     deliveryDate,
     slotId,
+    slotName,
     items, // [ { menuAvailabilityId, quantity } ]
     paymentMethod,
+    markAsPaid,
     notes,
     userId: bodyUserId,
   } = req.body;
@@ -56,9 +64,12 @@ const placeOrder = asyncHandler(async (req, res) => {
     }
   }
 
-  // 1. Fetch Address Details
+  // 1. Fetch Address Details & Delivery Fee
   let deliveryAddressText = 'Individual Home Delivery';
   let landmarkOrPg = null;
+  let deliveryLat = parseCoord(req.body.deliveryLat);
+  let deliveryLng = parseCoord(req.body.deliveryLng);
+  let deliveryFee = 0.0;
 
   if (addressId) {
     const { data: address } = await supabase
@@ -70,22 +81,41 @@ const placeOrder = asyncHandler(async (req, res) => {
     if (address) {
       deliveryAddressText = address.address_line;
       landmarkOrPg = address.landmark_or_pg;
+      if (deliveryLat === null) deliveryLat = parseCoord(address.latitude);
+      if (deliveryLng === null) deliveryLng = parseCoord(address.longitude);
+
+      if (address.pincode) {
+        const { data: area } = await supabase
+          .from('service_areas')
+          .select('delivery_fee')
+          .eq('pincode', address.pincode)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (area) {
+          deliveryFee = parseFloat(area.delivery_fee) || 0.0;
+        }
+      }
     }
   } else if (req.body.deliveryAddressText) {
     deliveryAddressText = req.body.deliveryAddressText;
     landmarkOrPg = req.body.landmarkOrPg || null;
   }
 
-  // 2. Fetch Slot details
-  const { data: slot, error: slotError } = await supabase
-    .from('delivery_slots')
-    .select('*')
-    .eq('id', slotId)
-    .single();
+  // 2. Fetch Slot details (allow optional null slotId for direct / next-batch bookings)
+  let slot = { id: null, name: slotName || 'Next Kitchen Batch' };
+  if (slotId) {
+    const { data: dbSlot, error: slotError } = await supabase
+      .from('delivery_slots')
+      .select('*')
+      .eq('id', slotId)
+      .single();
 
-  if (slotError || !slot) {
-    res.status(400);
-    throw new Error('Invalid delivery slot.');
+    if (slotError || !dbSlot) {
+      res.status(400);
+      throw new Error('Invalid delivery slot.');
+    }
+    slot = dbSlot;
   }
 
   // 3. Re-calculate authoritative price from database
@@ -123,7 +153,6 @@ const placeOrder = asyncHandler(async (req, res) => {
     });
   }
 
-  const deliveryFee = 0.0;
   const totalAmount = parseFloat((subtotal + deliveryFee).toFixed(2));
 
   // 4. Generate unique Order Number
@@ -131,31 +160,46 @@ const placeOrder = asyncHandler(async (req, res) => {
   const orderNumber = `HF-${targetDate.replace(/-/g, '')}-${randomSuffix}`;
 
   // 5. Insert Order
-  const initialStatus = paymentMethod === 'online' ? 'pending_payment' : 'confirmed';
+  const normalizedMethod = (paymentMethod || 'cod').toLowerCase();
+  const isDirectPaid = Boolean(markAsPaid);
+  const initialStatus =
+    isDirectPaid || normalizedMethod !== 'online' ? 'confirmed' : 'pending_payment';
+  const initialPaymentStatus = isDirectPaid ? 'paid' : 'pending';
 
-  const { data: order, error: orderError } = await supabase
+  const baseOrderRow = {
+    order_number: orderNumber,
+    user_id: userId,
+    address_id: addressId || null,
+    delivery_address_text: deliveryAddressText,
+    landmark_or_pg: landmarkOrPg,
+    delivery_date: targetDate,
+    slot_id: slot.id,
+    slot_name: slot.name,
+    subtotal,
+    delivery_fee: deliveryFee,
+    total_amount: totalAmount,
+    payment_method: normalizedMethod,
+    payment_status: initialPaymentStatus,
+    order_status: initialStatus,
+    notes: notes || '',
+  };
+
+  const orderRowWithCoords =
+    deliveryLat !== null && deliveryLng !== null
+      ? { ...baseOrderRow, delivery_lat: deliveryLat, delivery_lng: deliveryLng }
+      : baseOrderRow;
+
+  let { data: order, error: orderError } = await supabase
     .from('orders')
-    .insert([
-      {
-        order_number: orderNumber,
-        user_id: userId,
-        address_id: addressId || null,
-        delivery_address_text: deliveryAddressText,
-        landmark_or_pg: landmarkOrPg,
-        delivery_date: targetDate,
-        slot_id: slot.id,
-        slot_name: slot.name,
-        subtotal,
-        delivery_fee: deliveryFee,
-        total_amount: totalAmount,
-        payment_method: (paymentMethod || 'cod').toLowerCase(),
-        payment_status: (paymentMethod || 'cod').toLowerCase() === 'online' ? 'pending' : 'pending',
-        order_status: initialStatus,
-        notes: notes || '',
-      },
-    ])
+    .insert([orderRowWithCoords])
     .select()
     .single();
+
+  if (orderError && /delivery_lat|delivery_lng|column/i.test(orderError.message || '')) {
+    const retry = await supabase.from('orders').insert([baseOrderRow]).select().single();
+    order = retry.data;
+    orderError = retry.error;
+  }
 
   if (orderError) {
     res.status(400);
@@ -165,6 +209,21 @@ const placeOrder = asyncHandler(async (req, res) => {
   // 6. Insert Order Items
   const itemsWithOrderId = orderLineItems.map((li) => ({ ...li, order_id: order.id }));
   await supabase.from('order_items').insert(itemsWithOrderId);
+
+  // 7. Record captured payment entry immediately when direct/test paid checkout is used
+  if (isDirectPaid) {
+    await supabase.from('payments').insert([
+      {
+        order_id: order.id,
+        user_id: userId,
+        amount: totalAmount,
+        method: normalizedMethod,
+        gateway_order_id: `direct_order_${Date.now()}`,
+        gateway_payment_id: `direct_paid_${Date.now()}`,
+        status: 'captured',
+      },
+    ]);
+  }
 
   res.status(201).json({
     success: true,
@@ -266,13 +325,68 @@ const getOrderTracking = asyncHandler(async (req, res) => {
 
   const { data: order, error } = await supabase
     .from('orders')
-    .select('id, order_number, order_status, delivery_date, slot_name, landmark_or_pg, created_at')
+    .select('*')
     .eq('id', id)
     .single();
 
   if (error || !order) {
     res.status(404);
     throw new Error('Order not found.');
+  }
+
+  // Resolve customer drop coordinates (order snapshot -> linked user_addresses fallback)
+  let dropLat = parseCoord(order.delivery_lat);
+  let dropLng = parseCoord(order.delivery_lng);
+  if ((dropLat === null || dropLng === null) && order.address_id) {
+    const { data: addr } = await supabase
+      .from('user_addresses')
+      .select('latitude, longitude')
+      .eq('id', order.address_id)
+      .maybeSingle();
+    if (addr) {
+      dropLat = parseCoord(addr.latitude);
+      dropLng = parseCoord(addr.longitude);
+    }
+  }
+
+  // Resolve Kitchen origin coordinates from business_settings (or graceful offset near drop)
+  let kitchenLat = null;
+  let kitchenLng = null;
+  const { data: kSettings } = await supabase
+    .from('business_settings')
+    .select('setting_key, setting_value')
+    .in('setting_key', ['kitchen_lat', 'kitchen_lng']);
+
+  (kSettings || []).forEach((row) => {
+    if (row.setting_key === 'kitchen_lat') kitchenLat = parseCoord(row.setting_value);
+    if (row.setting_key === 'kitchen_lng') kitchenLng = parseCoord(row.setting_value);
+  });
+
+  if (kitchenLat === null || kitchenLng === null) {
+    kitchenLat = dropLat !== null ? Number((dropLat - 0.012).toFixed(6)) : 16.5062;
+    kitchenLng = dropLng !== null ? Number((dropLng - 0.014).toFixed(6)) : 80.648;
+  }
+
+  // Resolve active delivery assignment & driver live coordinates
+  let riderLocation = null;
+  const { data: assignment } = await supabase
+    .from('delivery_assignments')
+    .select('*, users(name, phone)')
+    .eq('order_id', id)
+    .order('assigned_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (assignment) {
+    riderLocation = {
+      assignmentId: assignment.id,
+      status: assignment.status,
+      driverName: assignment.users?.name || 'Kitchen Delivery Partner',
+      driverPhone: assignment.users?.phone || null,
+      lat: parseCoord(assignment.driver_lat),
+      lng: parseCoord(assignment.driver_lng),
+      updatedAt: assignment.location_updated_at || assignment.updated_at || null,
+    };
   }
 
   // Progression steps mapping for frontend UI stepper
@@ -289,6 +403,17 @@ const getOrderTracking = asyncHandler(async (req, res) => {
     currentStatus: order.order_status,
     orderNumber: order.order_number,
     slotName: order.slot_name,
+    deliveryLocation: {
+      lat: dropLat,
+      lng: dropLng,
+      address: order.delivery_address_text,
+      landmark: order.landmark_or_pg,
+    },
+    kitchenLocation: {
+      lat: kitchenLat,
+      lng: kitchenLng,
+    },
+    riderLocation,
     steps,
   });
 });

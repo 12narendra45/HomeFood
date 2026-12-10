@@ -19,6 +19,106 @@ const CATEGORIES = [
   { id: 'snack', label: 'Snacks' },
 ];
 
+const GROUP_SECTIONS = [
+  { id: 'breakfast', title: 'Homestyle Tiffins & Breakfast' },
+  { id: 'lunch', title: 'Wholesome Lunch & Andhra Meals' },
+  { id: 'dinner', title: 'Comforting Dinner Bowls' },
+  { id: 'special', title: 'Signature & Meat Specials' },
+  { id: 'snack', title: 'Crispy Snacks & Quick Bites' },
+];
+
+function DishGridCard({ dish, cartItem, isTableSpecial, onAddToCart, onUpdateQty }) {
+  return (
+    <article className="fullmenu-card">
+      <div className="fullmenu-media-stage">
+        <div className="fullmenu-badges-top">
+          <span data-veg={dish.isVeg} className="fullmenu-veg-badge">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                dish.isVeg ? 'bg-sage-600' : 'bg-red-600'
+              }`}
+            />
+            {dish.isVeg ? 'Pure Veg' : 'Non-Veg'}
+          </span>
+
+          {isTableSpecial && (
+            <span className="fullmenu-special-tag">Table Special</span>
+          )}
+        </div>
+
+        <img
+          src={dish.imageUrl}
+          alt={dish.name}
+          loading="lazy"
+          className="fullmenu-dish-img"
+        />
+      </div>
+
+      <div className="fullmenu-card-body">
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="fullmenu-cat-tag">{dish.category}</span>
+            <span className="text-[11px] font-semibold text-espresso-700/75">
+              {dish.portionSize}
+            </span>
+          </div>
+
+          <h3 className="font-display text-xl font-semibold text-espresso-900 leading-snug">
+            {dish.name}
+          </h3>
+          <DishDescription text={dish.description} compact />
+        </div>
+
+        <div className="fullmenu-card-footer">
+          <div>
+            <span className="font-display text-2xl font-bold text-espresso-900">
+              ₹{dish.price}
+            </span>
+            <span className="text-[11px] font-semibold text-sage-600 block">
+              {dish.availableQuantity} portions left
+            </span>
+          </div>
+
+          {cartItem ? (
+            <div className="fullmenu-qty-pill">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateQty(dish.menuAvailabilityId, cartItem.quantity - 1)
+                }
+                aria-label={`Decrease ${dish.name}`}
+                className="fullmenu-qty-btn"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <span>{cartItem.quantity}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateQty(dish.menuAvailabilityId, cartItem.quantity + 1)
+                }
+                aria-label={`Increase ${dish.name}`}
+                className="fullmenu-qty-btn"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAddToCart(dish)}
+              className="fullmenu-add-btn"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              Add
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function FullMenuSection({
   allItems,
   remainingItems,
@@ -150,7 +250,7 @@ export default function FullMenuSection({
           </div>
         </div>
 
-        {/* Dishes Card Grid */}
+        {/* Dishes Card Grid (Grouped cleanly by meal category when viewing All) */}
         {visibleItems.length === 0 ? (
           <div className="py-12 text-center text-sm text-espresso-700 space-y-2">
             <p>No dishes match these filters right now.</p>
@@ -167,98 +267,56 @@ export default function FullMenuSection({
               Reset Filters
             </button>
           </div>
-        ) : (
-          <div className="fullmenu-grid">
-            {visibleItems.map((dish) => {
-              const cartItem = cart.find(
-                (c) => c.menuAvailabilityId === dish.menuAvailabilityId
+        ) : selectedCategory === 'all' && !searchQuery.trim() ? (
+          <div className="fullmenu-groups">
+            {GROUP_SECTIONS.map((group) => {
+              const groupItems = visibleItems.filter(
+                (item) => item.category === group.id
               );
-              const isTableSpecial = specialIds.has(dish.menuAvailabilityId);
+              if (groupItems.length === 0) return null;
 
               return (
-                <article key={dish.menuAvailabilityId} className="fullmenu-card">
-                  <div className="fullmenu-card-top">
-                    <img
-                      src={dish.imageUrl}
-                      alt={dish.name}
-                      className="fullmenu-dish-img"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="fullmenu-badges">
-                        <span
-                          data-veg={dish.isVeg}
-                          className="fullmenu-veg-badge"
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              dish.isVeg ? 'bg-sage-600' : 'bg-red-600'
-                            }`}
-                          />
-                          {dish.isVeg ? 'Veg' : 'Non-Veg'}
-                        </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-espresso-700">
-                          {dish.category}
-                        </span>
-                        {isTableSpecial && (
-                          <span className="fullmenu-special-tag">Table Special</span>
+                <div key={group.id}>
+                  <div className="fullmenu-group-head">
+                    <h3 className="fullmenu-group-title">{group.title}</h3>
+                    <span className="fullmenu-group-count">
+                      {groupItems.length}{' '}
+                      {groupItems.length === 1 ? 'dish' : 'dishes'}
+                    </span>
+                  </div>
+
+                  <div className="fullmenu-grid">
+                    {groupItems.map((dish) => (
+                      <DishGridCard
+                        key={dish.menuAvailabilityId}
+                        dish={dish}
+                        cartItem={cart.find(
+                          (c) => c.menuAvailabilityId === dish.menuAvailabilityId
                         )}
-                      </div>
-
-                      <h3 className="font-display text-lg font-semibold text-espresso-900 leading-snug">
-                        {dish.name}
-                      </h3>
-                      <DishDescription text={dish.description} compact />
-                    </div>
+                        isTableSpecial={specialIds.has(dish.menuAvailabilityId)}
+                        onAddToCart={onAddToCart}
+                        onUpdateQty={onUpdateQty}
+                      />
+                    ))}
                   </div>
-
-                  <div className="fullmenu-card-footer">
-                    <div>
-                      <span className="font-display text-2xl font-bold text-espresso-900">
-                        ₹{dish.price}
-                      </span>
-                      <span className="text-[11px] font-semibold text-sage-600 block">
-                        {dish.availableQuantity} left • {dish.portionSize}
-                      </span>
-                    </div>
-
-                    {cartItem ? (
-                      <div className="fullmenu-qty-pill">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateQty(dish.menuAvailabilityId, cartItem.quantity - 1)
-                          }
-                          aria-label={`Decrease ${dish.name}`}
-                          className="fullmenu-qty-btn"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span>{cartItem.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateQty(dish.menuAvailabilityId, cartItem.quantity + 1)
-                          }
-                          aria-label={`Increase ${dish.name}`}
-                          className="fullmenu-qty-btn"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onAddToCart(dish)}
-                        className="fullmenu-add-btn"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5" />
-                        Add
-                      </button>
-                    )}
-                  </div>
-                </article>
+                </div>
               );
             })}
+          </div>
+        ) : (
+          <div className="fullmenu-grid">
+            {visibleItems.map((dish) => (
+              <DishGridCard
+                key={dish.menuAvailabilityId}
+                dish={dish}
+                cartItem={cart.find(
+                  (c) => c.menuAvailabilityId === dish.menuAvailabilityId
+                )}
+                isTableSpecial={specialIds.has(dish.menuAvailabilityId)}
+                onAddToCart={onAddToCart}
+                onUpdateQty={onUpdateQty}
+              />
+            ))}
           </div>
         )}
           </>

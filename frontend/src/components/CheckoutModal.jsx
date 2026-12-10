@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Banknote,
   Calendar,
   CheckCircle2,
@@ -21,12 +22,15 @@ import {
   X,
 } from 'lucide-react';
 import {
+  createAddress,
   createPaymentOrder,
+  fetchAddresses,
   getCheckoutQuote,
   placeOrder,
   validateCheckout,
   verifyPayment,
 } from '../services/api';
+import AddressEditorForm from './AddressEditorForm';
 import { formatTime12h, getTodayIsoDate, getTomorrowIsoDate } from '../data/fallbackServiceData';
 import '../styles/checkoutModal.css';
 
@@ -40,17 +44,25 @@ export default function CheckoutModal({
   token,
   cart,
   addresses,
+  initialAddressId = null,
   deliveryDate,
   selectedSlot,
   fallbackDeliveryFee,
-  onManageAddresses,
+  onAddressesChanged,
   onOrderSuccess,
   onViewOrders,
   onClose,
 }) {
-  const defaultAddr = addresses.find((a) => a.is_default) || addresses[0] || null;
+  const defaultAddr =
+    addresses.find((a) => a.id === initialAddressId) ||
+    addresses.find((a) => a.is_default) ||
+    addresses[0] ||
+    null;
   const [selectedAddressId, setSelectedAddressId] = useState(defaultAddr?.id || null);
-  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [isAddingAddress, setIsAddingAddress] = useState(addresses.length === 0);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [skipGateway, setSkipGateway] = useState(true);
   const [notes, setNotes] = useState('');
 
   // Server Quote & Validation state
@@ -136,11 +148,10 @@ export default function CheckoutModal({
   const timingLabel =
     deliveryDate === todayIso
       ? 'Order for Today (Next kitchen batch)'
-      : `${deliveryDate === tomorrowIso ? 'Tomorrow' : deliveryDate} • ${
-          selectedSlot
-            ? `${selectedSlot.slot_type} (${formatTime12h(selectedSlot.start_time)})`
-            : 'Scheduled Batch'
-        }`;
+      : `${deliveryDate === tomorrowIso ? 'Tomorrow' : deliveryDate} • ${selectedSlot
+        ? `${selectedSlot.slot_type} (${formatTime12h(selectedSlot.start_time)})`
+        : 'Scheduled Batch'
+      }`;
 
   const handlePlaceOrder = async () => {
     setSubmitError('');
@@ -148,7 +159,7 @@ export default function CheckoutModal({
       setSubmitError('Please add or select a delivery address before placing your order.');
       return;
     }
-    if (!selectedSlot) {
+    if (!selectedSlot && !skipGateway) {
       setSubmitError('No open delivery slot available for this day. Please schedule for later.');
       return;
     }
@@ -160,8 +171,10 @@ export default function CheckoutModal({
         deliveryAddressText: activeAddress.address_line,
         landmarkOrPg: activeAddress.landmark_or_pg,
         deliveryDate,
-        slotId: selectedSlot.id,
+        slotId: selectedSlot?.id || null,
+        slotName: selectedSlot?.name || 'Next Kitchen Batch',
         paymentMethod,
+        markAsPaid: skipGateway,
         notes: notes.trim(),
         items: cart.map((c) => ({
           menuAvailabilityId: c.menuAvailabilityId,
@@ -172,7 +185,13 @@ export default function CheckoutModal({
       const createdOrder = orderRes.order;
       setConfirmedOrder(createdOrder);
 
-      // Initialize payment record via /payments/create-order
+      if (skipGateway) {
+        setStage('confirmed');
+        onOrderSuccess(createdOrder);
+        return;
+      }
+
+      // Initialize payment record via /payments/create-order when gateway is enabled
       const payRes = await createPaymentOrder(token, {
         orderId: createdOrder.id,
         method: paymentMethod,
@@ -189,6 +208,27 @@ export default function CheckoutModal({
       setSubmitError(err.message);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSaveInlineAddress = async (payload) => {
+    setSubmitError('');
+    setIsSavingAddress(true);
+    try {
+      const createdRes = await createAddress(token, payload);
+      const fresh = await fetchAddresses(token);
+      const nextAddresses = fresh.addresses || [];
+      onAddressesChanged?.(nextAddresses);
+
+      const createdId = createdRes?.address?.id || nextAddresses[0]?.id || null;
+      if (createdId) {
+        setSelectedAddressId(createdId);
+      }
+      setIsAddingAddress(false);
+    } catch (err) {
+      setSubmitError(err.message);
+    } finally {
+      setIsSavingAddress(false);
     }
   };
 
@@ -224,7 +264,10 @@ export default function CheckoutModal({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="checkout-card">
+      <div
+        className="checkout-card"
+        data-wide={stage === 'review' && isAddingAddress}
+      >
         <div className="checkout-header">
           <div>
             <h2 id="checkout-modal-title" className="font-display text-xl font-semibold text-espresso-900">
@@ -232,13 +275,19 @@ export default function CheckoutModal({
                 ? 'Order Confirmed'
                 : stage === 'gateway'
                   ? 'Complete Payment'
-                  : 'Review & Place Order'}
+                  : isAddingAddress
+                    ? 'Pin & Add Delivery Address'
+                    : 'Review & Place Order'}
             </h2>
-            <p className="text-xs text-espresso-700 mt-0.5 capitalize">{timingLabel}</p>
+            <p className="text-xs text-espresso-700 mt-0.5 capitalize">
+              {isAddingAddress && stage === 'review'
+                ? 'Drag map or tap Use Current Location, then save to place your order'
+                : timingLabel}
+            </p>
           </div>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isSavingAddress}
             onClick={onClose}
             aria-label="Close checkout"
             className="checkout-close-btn"
@@ -248,7 +297,30 @@ export default function CheckoutModal({
         </div>
 
         <div className="checkout-body">
-          {stage === 'confirmed' && confirmedOrder ? (
+          {stage === 'review' && isAddingAddress ? (
+            <div className="space-y-4">
+              {addresses.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddingAddress(false)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-espresso-700 hover:text-terracotta-600 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to saved addresses
+                </button>
+              )}
+
+              {submitError && <div className="checkout-error-box">{submitError}</div>}
+
+              <AddressEditorForm
+                defaultIsDefault={addresses.length === 0}
+                isSaving={isSavingAddress}
+                submitLabel="Save Address & Continue Order"
+                onCancel={addresses.length > 0 ? () => setIsAddingAddress(false) : undefined}
+                onSave={handleSaveInlineAddress}
+              />
+            </div>
+          ) : stage === 'confirmed' && confirmedOrder ? (
             <div className="checkout-success-box">
               <div className="checkout-success-icon">
                 <CheckCircle2 className="w-8 h-8" />
@@ -263,9 +335,11 @@ export default function CheckoutModal({
                 <p className="text-sm text-espresso-700 mt-1">
                   Fresh cooking begins in this batch—status is{' '}
                   <strong className="capitalize">{confirmedOrder.order_status}</strong> (
-                  {confirmedOrder.payment_method === 'cod'
-                    ? 'Pay on delivery'
-                    : `Payment ${confirmedOrder.payment_status}`}
+                  {confirmedOrder.payment_status === 'paid'
+                    ? 'Payment Done'
+                    : confirmedOrder.payment_method === 'cod'
+                      ? 'Pay on delivery'
+                      : `Payment ${confirmedOrder.payment_status}`}
                   ).
                 </p>
               </div>
@@ -346,10 +420,10 @@ export default function CheckoutModal({
                   </span>
                   <button
                     type="button"
-                    onClick={onManageAddresses}
+                    onClick={() => setIsAddingAddress(true)}
                     className="checkout-link-btn"
                   >
-                    {addresses.length > 0 ? '+ Add / Edit Address' : '+ Add Address'}
+                    + Add New Address
                   </button>
                 </div>
 
@@ -425,6 +499,15 @@ export default function CheckoutModal({
                     </button>
                   ))}
                 </div>
+                <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-espresso-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={skipGateway}
+                    onChange={(e) => setSkipGateway(e.target.checked)}
+                    className="accent-sage-600 w-4 h-4"
+                  />
+                  Direct Test Checkout (Skip payment gateway &amp; mark payment as Done)
+                </label>
               </div>
 
               {/* 4. Server-Verified Quote Breakdown & Validation Alerts */}
@@ -491,7 +574,7 @@ export default function CheckoutModal({
           )}
         </div>
 
-        {stage === 'review' && (
+        {stage === 'review' && !isAddingAddress && (
           <div className="checkout-footer">
             <div>
               <span className="text-[11px] text-espresso-700 block">Payable Amount</span>
@@ -505,7 +588,7 @@ export default function CheckoutModal({
                 isSubmitting ||
                 isLoadingQuote ||
                 !activeAddress ||
-                validationErrors.length > 0 ||
+                (!skipGateway && validationErrors.length > 0) ||
                 Boolean(serverOfflineMsg)
               }
               onClick={handlePlaceOrder}
@@ -516,6 +599,8 @@ export default function CheckoutModal({
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Placing Order...
                 </>
+              ) : skipGateway ? (
+                `Place Order (Payment Done) • ₹${displayTotal}`
               ) : paymentMethod === 'cod' ? (
                 `Place Order • ₹${displayTotal}`
               ) : (

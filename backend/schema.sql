@@ -53,6 +53,8 @@ CREATE TABLE user_addresses (
     address_line TEXT NOT NULL,
     landmark_or_pg VARCHAR(150),
     pincode VARCHAR(20) NOT NULL,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
     is_default BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -126,6 +128,8 @@ CREATE TABLE orders (
     address_id BIGINT REFERENCES user_addresses(id) ON DELETE SET NULL,
     delivery_address_text TEXT NOT NULL,
     landmark_or_pg VARCHAR(150),
+    delivery_lat DOUBLE PRECISION,
+    delivery_lng DOUBLE PRECISION,
     delivery_date DATE NOT NULL,
     slot_id BIGINT REFERENCES delivery_slots(id) ON DELETE SET NULL,
     slot_name VARCHAR(100),
@@ -226,6 +230,9 @@ CREATE TABLE delivery_assignments (
     delivery_staff_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
     assigned_at TIMESTAMPTZ DEFAULT NOW(),
     status VARCHAR(50) DEFAULT 'assigned' CHECK (status IN ('assigned', 'picked_up', 'delivered', 'failed')),
+    driver_lat DOUBLE PRECISION,
+    driver_lng DOUBLE PRECISION,
+    location_updated_at TIMESTAMPTZ,
     notes TEXT,
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

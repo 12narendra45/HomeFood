@@ -8,8 +8,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  ExternalLink,
   Loader2,
   MapPin,
+  Navigation,
   RefreshCw,
   RotateCcw,
   Truck,
@@ -24,7 +26,13 @@ import {
   fetchDeliveryDrivers,
   refundAdminPayment,
   updateAdminOrderStatus,
+  updateOrderDeliveryLocation,
 } from '../services/api';
+import {
+  DEFAULT_MAP_CENTER,
+  buildGoogleMapsNavUrl,
+  parseCoord,
+} from '../utils/geoHelpers';
 import '../styles/adminOrdersTab.css';
 
 const STATUS_FILTERS = [
@@ -70,6 +78,7 @@ export default function AdminOrdersTab({ token }) {
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [okMsg, setOkMsg] = useState('');
+  const [simStepMap, setSimStepMap] = useState({});
 
   const loadOrdersBoard = useCallback(async () => {
     try {
@@ -129,6 +138,62 @@ export default function AdminOrdersTab({ token }) {
         prev.map((o) => (o.id === orderId ? { ...o, order_status: nextStatus } : o))
       );
       setOkMsg(`Order status updated to "${nextStatus.replace(/_/g, ' ')}".`);
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleShareLiveGps = (order) => {
+    if (!navigator.geolocation) {
+      setErrorMsg('Browser geolocation is unavailable.');
+      return;
+    }
+    setIsBusy(true);
+    setErrorMsg('');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          await updateOrderDeliveryLocation(token, order.id, {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          });
+          setOkMsg(`Updated live rider GPS for #${order.order_number}.`);
+          await loadOrdersBoard();
+        } catch (err) {
+          setErrorMsg(err.message);
+        } finally {
+          setIsBusy(false);
+        }
+      },
+      (err) => {
+        setIsBusy(false);
+        setErrorMsg(err.message || 'Unable to read GPS location.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleSimulateRiderMove = async (order) => {
+    const dropLat = parseCoord(order.delivery_lat) ?? DEFAULT_MAP_CENTER.lat + 0.011;
+    const dropLng = parseCoord(order.delivery_lng) ?? DEFAULT_MAP_CENTER.lng + 0.013;
+    const kitLat = dropLat - 0.012;
+    const kitLng = dropLng - 0.014;
+
+    const currentFrac = simStepMap[order.id] || 0;
+    const nextFrac = currentFrac >= 0.95 ? 0.25 : Number((currentFrac + 0.25).toFixed(2));
+    const lat = Number((kitLat + (dropLat - kitLat) * nextFrac).toFixed(6));
+    const lng = Number((kitLng + (dropLng - kitLng) * nextFrac).toFixed(6));
+
+    setIsBusy(true);
+    setErrorMsg('');
+    setOkMsg('');
+    try {
+      await updateOrderDeliveryLocation(token, order.id, { latitude: lat, longitude: lng });
+      setSimStepMap((prev) => ({ ...prev, [order.id]: nextFrac }));
+      setOkMsg(`Moved rider to ${Math.round(nextFrac * 100)}% toward #${order.order_number}.`);
+      await loadOrdersBoard();
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -352,10 +417,27 @@ export default function AdminOrdersTab({ token }) {
                     {/* Drop Location */}
                     <div className="flex items-start gap-2 text-xs text-espresso-700">
                       <MapPin className="w-3.5 h-3.5 text-terracotta-500 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-bold text-espresso-900">
-                          {order.landmark_or_pg || 'Delivery Address'}
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-bold text-espresso-900">
+                            {order.landmark_or_pg || 'Delivery Address'}
+                          </p>
+                          {parseCoord(order.delivery_lat) !== null &&
+                            parseCoord(order.delivery_lng) !== null && (
+                              <a
+                                href={buildGoogleMapsNavUrl(
+                                  order.delivery_lat,
+                                  order.delivery_lng
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-terracotta-600 hover:underline"
+                              >
+                                Navigate Drop Pin
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                        </div>
                         <p>{order.delivery_address_text}</p>
                         {order.notes && (
                           <p className="text-terracotta-600 font-semibold mt-0.5">
@@ -384,7 +466,7 @@ export default function AdminOrdersTab({ token }) {
                       </div>
                     )}
 
-                    {/* Driver Assignment Row */}
+                    {/* Driver Assignment & Live Rider GPS Row */}
                     {!isTerminal && (
                       <div className="order-assign-box">
                         <Truck className="w-4 h-4 text-terracotta-500 shrink-0" />
@@ -427,6 +509,28 @@ export default function AdminOrdersTab({ token }) {
                               Assign Driver
                             </button>
                           </>
+                        )}
+
+                        {order.order_status === 'out_for_delivery' && (
+                          <div className="flex flex-wrap items-center gap-2 ml-auto">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleShareLiveGps(order)}
+                              className="admin-secondary-btn"
+                            >
+                              <Navigation className="w-3 h-3 text-sage-600" />
+                              Share My GPS
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleSimulateRiderMove(order)}
+                              className="admin-secondary-btn"
+                            >
+                              Move Rider +Step
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}

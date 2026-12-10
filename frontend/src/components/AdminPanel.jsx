@@ -621,7 +621,7 @@ export default function AdminPanel({ token, user, onClose, onMenuMutated }) {
               </div>
             </div>
           ) : activeTab === 'catalog' ? (
-            /* TAB 2: SEPARATE FOOD CATALOG (Add, Upload Image to Supabase, Edit, Delete) */
+            /* TAB 2: SEPARATE FOOD CATALOG (Add, Upload Image to Cloudinary, Edit, Delete) */
             <div className="admin-grid-2">
               <div className="lg:col-span-5">
                 <form onSubmit={handleSaveDish} className="admin-card">

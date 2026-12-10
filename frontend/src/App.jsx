@@ -7,11 +7,11 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Calendar, Clock, MapPin, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import Navbar from './components/Navbar';
 import ScrollStory from './components/ScrollStory';
 import MenuShowcase from './components/MenuShowcase';
 import FullMenuSection from './components/FullMenuSection';
+import CartModal from './components/CartModal';
 import AuthModal from './components/AuthModal';
 import ProfileModal from './components/ProfileModal';
 import ServiceAreaModal from './components/ServiceAreaModal';
@@ -32,7 +32,6 @@ import {
 import {
   FALLBACK_AREAS,
   FALLBACK_SLOTS,
-  formatTime12h,
   getTodayIsoDate,
   getTomorrowIsoDate,
   isSlotCutoffPassed,
@@ -57,6 +56,7 @@ export default function App() {
   const [selectedPlanForSub, setSelectedPlanForSub] = useState(null);
   const [pendingPlan, setPendingPlan] = useState(null);
   const [pendingCheckout, setPendingCheckout] = useState(false);
+  const [selectedCartAddressId, setSelectedCartAddressId] = useState(null);
   const [profileDrawer, setProfileDrawer] = useState({ open: false, tab: 'profile' });
 
   useEffect(() => {
@@ -156,7 +156,10 @@ export default function App() {
   const selectedSlot = deliverySlots.find((s) => s.id === selectedSlotId) || null;
   const activeAddresses = isAuthenticated ? userAddresses : [];
   const defaultAddress =
-    activeAddresses.find((a) => a.is_default) || activeAddresses[0] || null;
+    activeAddresses.find((a) => a.id === selectedCartAddressId) ||
+    activeAddresses.find((a) => a.is_default) ||
+    activeAddresses[0] ||
+    null;
   const matchedAreaForDefault = defaultAddress
     ? serviceAreas.find((a) => a.pincode === defaultAddress.pincode)
     : null;
@@ -205,7 +208,8 @@ export default function App() {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  // Split today's menu cleanly: up to 6 Specials on 3D Oak Table, rest in Full Menu Section
+  // Split today's menu cleanly: ONLY Admin-selected "Put on Table" bowls appear on 3D Oak Table
+  // (never auto-fill defaults from live menu; fallback preview only uses defaults when offline)
   const explicitSpecials =
     tableSpecialIds.length > 0
       ? tableSpecialIds
@@ -214,7 +218,9 @@ export default function App() {
           .slice(0, 6)
       : [];
   const tableSpecials =
-    explicitSpecials.length > 0 ? explicitSpecials : menuItems.slice(0, 6);
+    menuSource === 'preview' && explicitSpecials.length === 0
+      ? menuItems.slice(0, 6)
+      : explicitSpecials;
   const specialAvailIds = new Set(tableSpecials.map((s) => s.menuAvailabilityId));
   const remainingMenuItems = menuItems.filter(
     (item) => !specialAvailIds.has(item.menuAvailabilityId)
@@ -301,258 +307,51 @@ export default function App() {
         <p>Freshly cooked after pre-order • Zero food wastage • Hygienic PG &amp; Office drops</p>
       </footer>
 
-      {/* Slide-Over Cart Drawer */}
+      {/* Centered 2-Column Cart Modal */}
       {isCartOpen && (
-        <div className="cart-backdrop">
-          <div className="cart-panel">
-            <div className="cart-body">
-              <div className="cart-header">
-                <div className="cart-title-wrap">
-                  <ShoppingBag className="w-5 h-5 text-terracotta-500" />
-                  <h3 className="font-display text-xl font-semibold">Your Meal Cart</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsCartOpen(false)}
-                  aria-label="Close cart"
-                  className="cart-close-btn"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {cart.length === 0 ? (
-                <div className="cart-empty">
-                  <p className="font-medium mb-2">Your cart is empty</p>
-                  <p className="text-sm">Select a warm homemade bowl from Today&apos;s Menu.</p>
-                </div>
-              ) : (
-                <>
-                  <ul className="cart-list">
-                    {cart.map((item) => (
-                      <li key={item.menuAvailabilityId} className="cart-item-row">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          className="cart-item-thumb"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-espresso-900 truncate">{item.name}</p>
-                          <p className="text-sm text-terracotta-600 font-semibold">
-                            ₹{item.price} × {item.quantity} = ₹{item.price * item.quantity}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateQty(item.menuAvailabilityId, item.quantity - 1)
-                            }
-                            aria-label="Decrease item"
-                            className="cart-qty-btn"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="w-6 text-center text-sm font-bold">{item.quantity}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateQty(item.menuAvailabilityId, item.quantity + 1)
-                            }
-                            aria-label="Increase item"
-                            className="cart-qty-btn"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateQty(item.menuAvailabilityId, 0)}
-                            aria-label="Remove item"
-                            className="cart-remove-btn"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Order for Today vs Schedule for Later */}
-                  <div className="cart-timing-wrap">
-                    <p className="cart-timing-title">When do you want this delivered?</p>
-                    <div className="cart-mode-grid">
-                      <button
-                        type="button"
-                        disabled={!hasOpenTodaySlot}
-                        data-active={orderMode === 'today'}
-                        onClick={() => switchOrderMode('today')}
-                        className="cart-mode-card"
-                      >
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-espresso-900">
-                          <Clock className="w-3.5 h-3.5 text-terracotta-500" />
-                          Order for Today
-                        </div>
-                        <p className="text-[11px] text-espresso-700 mt-1">
-                          {hasOpenTodaySlot
-                            ? 'Fresh in today’s next batch'
-                            : 'Today batches closed'}
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        data-active={orderMode === 'later'}
-                        onClick={() => switchOrderMode('later')}
-                        className="cart-mode-card"
-                      >
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-espresso-900">
-                          <Calendar className="w-3.5 h-3.5 text-terracotta-500" />
-                          Schedule for Later
-                        </div>
-                        <p className="text-[11px] text-espresso-700 mt-1">
-                          Pick Tomorrow or future date
-                        </p>
-                      </button>
-                    </div>
-
-                    {orderMode === 'later' && (
-                      <>
-                        <div className="space-y-1">
-                          <label htmlFor="cart-schedule-date" className="text-[11px] font-bold text-espresso-700">
-                            Choose Delivery Date
-                          </label>
-                          <input
-                            id="cart-schedule-date"
-                            type="date"
-                            min={tomorrowIso}
-                            value={deliveryDate === todayIso ? tomorrowIso : deliveryDate}
-                            onChange={(e) => e.target.value && handleDateChange(e.target.value)}
-                            className="cart-date-input"
-                          />
-                        </div>
-
-                        <div className="cart-slot-grid">
-                          {deliverySlots.map((slot) => {
-                            const closed = isSlotCutoffPassed(slot, deliveryDate);
-                            const isSelected = slot.id === selectedSlotId && !closed;
-                            return (
-                              <button
-                                key={slot.id}
-                                type="button"
-                                disabled={closed}
-                                data-selected={isSelected}
-                                onClick={() => handleSelectSlot(slot.id)}
-                                className="cart-slot-chip"
-                              >
-                                <span className="text-xs font-bold capitalize block">
-                                  {slot.slot_type}
-                                </span>
-                                <span className="text-[10px] opacity-80 block mt-0.5">
-                                  {closed ? 'Closed' : formatTime12h(slot.start_time)}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {cart.length > 0 && (
-              <div className="cart-footer">
-                <div className="cart-schedule-box">
-                  <div className="flex items-start gap-2 min-w-0">
-                    <MapPin className="w-4 h-4 text-terracotta-500 shrink-0 mt-0.5" />
-                    <div className="min-w-0">
-                      {isAuthenticated ? (
-                        defaultAddress ? (
-                          <>
-                            <p className="font-bold text-espresso-900 truncate">
-                              {defaultAddress.landmark_or_pg || defaultAddress.label || 'Saved Address'}{' '}
-                              ({defaultAddress.pincode})
-                            </p>
-                            <p className="text-[11px] text-espresso-700 truncate">
-                              {defaultAddress.address_line}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <p className="font-bold text-espresso-900">No saved address yet</p>
-                            <p className="text-[11px] text-espresso-700">
-                              Add your PG, Hostel, or Home drop address
-                            </p>
-                          </>
-                        )
-                      ) : (
-                        <>
-                          <p className="font-bold text-espresso-900">Sign in for your default address</p>
-                          <p className="text-[11px] text-espresso-700">
-                            Quick OTP sign-in loads your saved address
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCartOpen(false);
-                      if (isAuthenticated) {
-                        setProfileDrawer({ open: true, tab: 'addresses' });
-                      } else {
-                        setIsAuthOpen(true);
-                      }
-                    }}
-                    className="text-xs font-bold text-terracotta-600 hover:text-terracotta-500 cursor-pointer shrink-0"
-                  >
-                    {isAuthenticated ? (defaultAddress ? 'Change' : 'Add') : 'Sign In'}
-                  </button>
-                </div>
-
-                <div className="space-y-1 text-sm">
-                  <div className="flex items-center justify-between text-espresso-700">
-                    <span>Items Subtotal</span>
-                    <span className="font-semibold">₹{cartTotal}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-espresso-700">
-                    <span>Delivery Drop Fee</span>
-                    <span className="font-semibold text-sage-600">
-                      {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-base font-semibold pt-1">
-                    <span>Estimated Total</span>
-                    <span className="font-display text-2xl">₹{cartTotal + deliveryFee}</span>
-                  </div>
-                </div>
-                <p className="text-xs text-espresso-700">
-                  Final quote &amp; slot cut-off verification will run on checkout via{' '}
-                  <code>/checkout/quote</code>.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCartOpen(false);
-                    if (!isAuthenticated) {
-                      setPendingCheckout(true);
-                      setIsAuthOpen(true);
-                    } else {
-                      setIsCheckoutOpen(true);
-                    }
-                  }}
-                  className="cart-checkout-btn"
-                >
-                  {isAuthenticated
-                    ? `Proceed to Checkout • ₹${cartTotal + deliveryFee}`
-                    : 'Sign In with OTP to Checkout'}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <CartModal
+          cart={cart}
+          cartCount={cartCount}
+          cartTotal={cartTotal}
+          deliveryFee={deliveryFee}
+          isAuthenticated={isAuthenticated}
+          defaultAddress={defaultAddress}
+          orderMode={orderMode}
+          hasOpenTodaySlot={hasOpenTodaySlot}
+          deliveryDate={deliveryDate}
+          todayIso={todayIso}
+          tomorrowIso={tomorrowIso}
+          deliverySlots={deliverySlots}
+          selectedSlotId={selectedSlotId}
+          onUpdateQty={handleUpdateQty}
+          onClearCart={() => setCart([])}
+          onSwitchOrderMode={switchOrderMode}
+          onChangeDate={handleDateChange}
+          onSelectSlot={handleSelectSlot}
+          onChangeAddress={() => {
+            setIsCartOpen(false);
+            if (isAuthenticated) {
+              setProfileDrawer({
+                open: true,
+                tab: 'addresses',
+                autoOpenAdd: !defaultAddress,
+                fromCart: true,
+              });
+            } else {
+              setIsAuthOpen(true);
+            }
+          }}
+          onProceedToCheckout={() => {
+            setIsCartOpen(false);
+            if (!isAuthenticated) {
+              setPendingCheckout(true);
+              setIsAuthOpen(true);
+            } else {
+              setIsCheckoutOpen(true);
+            }
+          }}
+          onClose={() => setIsCartOpen(false)}
+        />
       )}
 
       {/* Lively Kitchen OTP Login / Registration Modal */}
@@ -578,13 +377,28 @@ export default function App() {
         />
       )}
 
-      {/* Customer Profile & Saved PG/Hostel Addresses Drawer */}
+      {/* Customer Profile & Saved PG/Hostel Addresses Centered Modal */}
       {profileDrawer.open && (
         <ProfileModal
           initialTab={profileDrawer.tab}
+          autoOpenAddForm={Boolean(profileDrawer.autoOpenAdd)}
+          selectedAddressId={defaultAddress?.id || null}
+          onSelectAddressForOrder={
+            profileDrawer.fromCart
+              ? (addr) => {
+                  setSelectedCartAddressId(addr.id);
+                  setProfileDrawer((p) => ({ ...p, open: false, fromCart: false }));
+                  setIsCartOpen(true);
+                }
+              : undefined
+          }
           token={token}
           user={user}
-          onClose={() => setProfileDrawer((p) => ({ ...p, open: false }))}
+          onClose={() => {
+            const shouldReturnToCart = Boolean(profileDrawer.fromCart);
+            setProfileDrawer((p) => ({ ...p, open: false, fromCart: false }));
+            if (shouldReturnToCart) setIsCartOpen(true);
+          }}
           onUpdateUser={updateUser}
           onAddressesChanged={setUserAddresses}
           onCheckCoverage={() => {
@@ -616,13 +430,11 @@ export default function App() {
           token={token}
           cart={cart}
           addresses={activeAddresses}
+          initialAddressId={defaultAddress?.id || null}
           deliveryDate={deliveryDate}
           selectedSlot={selectedSlot}
           fallbackDeliveryFee={deliveryFee}
-          onManageAddresses={() => {
-            setIsCheckoutOpen(false);
-            setProfileDrawer({ open: true, tab: 'addresses' });
-          }}
+          onAddressesChanged={setUserAddresses}
           onOrderSuccess={() => setCart([])}
           onViewOrders={() => {
             setIsCheckoutOpen(false);
